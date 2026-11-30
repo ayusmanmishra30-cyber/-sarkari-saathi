@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-slate-900 font-sans text-base antialiased; }
+  button, input { font: inherit; }
+  :focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-3 min-h-tap min-w-tap rounded-2xl px-5 font-semibold
+      transition-colors duration-150 select-none disabled:opacity-50;
+  }
+  .btn > svg { @apply shrink-0; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark active:bg-brand-dark; }
+  .btn-outline { @apply btn border-2 border-brand text-brand bg-white hover:bg-brand-light; }
+  .btn-ghost { @apply btn text-brand underline underline-offset-4 hover:bg-brand-light; }
+}
+
+@keyframes ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.mic-ring { animation: ring 1.4s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-ring { animation: none; opacity: 0.3; }
+}

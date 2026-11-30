@@ -1,0 +1,151 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseText, parseField, parseYesNo } from '../shared/parser.js';
+import { matchSchemes, nextMissingField } from '../shared/match.js';
+
+const { schemes } = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8'));
+const ids = (profile, hints = []) => matchSchemes(schemes, profile, hints).map((m) => m.scheme.id);
+const p = (text) => parseText(text).profile;
+
+test('income in many forms', () => {
+  assert.equal(p('ama ghara aaya dui lakh').annual_income, 200000);
+  assert.equal(p('ghar ki kamai do lakh hai').annual_income, 200000);
+  assert.equal(p('family income is 2 lakh').annual_income, 200000);
+  assert.equal(p('income 2.5 lakh').annual_income, 250000);
+  assert.equal(p('dhai lakh income').annual_income, 250000);
+  assert.equal(p('ढाई लाख आय है').annual_income, 250000);
+  assert.equal(p('ଆୟ ଦୁଇ ଲକ୍ଷ').annual_income, 200000);
+  assert.equal(p('ଆୟ ୨ ଲକ୍ଷ ଟଙ୍କା').annual_income, 200000);
+  assert.equal(p('income ₹1,80,000').annual_income, 180000);
+  assert.equal(p('mahine ka das hazar kamata hoon').annual_income, 120000);
+  assert.equal(p('do lakh pachas hazar').annual_income, 250000);
+  assert.equal(p('sadhe teen lakh').annual_income, 350000);
+});
+
+test('student example in Odia (romanised and script)', () => {
+  const a = p('Mo jhia 19 barsha, college re padhuchi, 12 re 88 percent, ama ghara aaya dui lakh, ame SC');
+  assert.deepEqual(
+    { age: a.age, gender: a.gender, student_level: a.student_level, pct: a.class12_percentage, inc: a.annual_income, cat: a.category },
+    { age: 19, gender: 'female', student_level: 'college', pct: 88, inc: 200000, cat: 'sc' },
+  );
+  const b = p('ମୋ ଝିଅ 19 ବର୍ଷ, କଲେଜରେ ପଢ଼ୁଛି, +2ରେ 88 ପ୍ରତିଶତ ରଖିଥିଲା। ଘରର ଆୟ ଦୁଇ ଲକ୍ଷ। ଆମେ SC।');
+  assert.equal(b.age, 19); assert.equal(b.gender, 'female'); assert.equal(b.student_level, 'college');
+  assert.equal(b.class12_percentage, 88); assert.equal(b.annual_income, 200000); assert.equal(b.category, 'sc');
+  assert.deepEqual(ids(b).sort(), ['central_sector_scholarship', 'post_matric_sc_st']);
+});
+
+test('Hindi student in Devanagari', () => {
+  const a = p('मेरी बेटी 19 साल की है, कॉलेज में पढ़ती है, 12वीं में 88 प्रतिशत आए। घर की आय दो लाख है। हम एससी हैं।');
+  assert.equal(a.age, 19); assert.equal(a.gender, 'female'); assert.equal(a.student_level, 'college');
+  assert.equal(a.class12_percentage, 88); assert.equal(a.annual_income, 200000); assert.equal(a.category, 'sc');
+});
+
+test('widow, elderly, farmer, health', () => {
+  const w = p('main vidhwa hoon, umar 52 saal, BPL card hai');
+  assert.equal(w.marital_status, 'widow'); assert.equal(w.age, 52); assert.equal(w.bpl, true); assert.equal(w.gender, 'female');
+  assert.ok(ids(w).includes('widow_pension'));
+  assert.ok(ids(w).includes('pm_jay'));
+
+  const o = p('ମୋ ବୟସ 67 ବର୍ଷ, ଆମେ BPL ପରିବାର।');
+  assert.equal(o.age, 67); assert.equal(o.bpl, true);
+  assert.ok(ids(o).includes('old_age_pension'));
+
+  const f = p('mu chasa, mora 2 acre jami achhi');
+  assert.equal(f.occupation, 'farmer'); assert.equal(f.owns_land, true);
+  assert.deepEqual(ids(f), ['pm_kisan']);
+
+  const h = p('हमारे पास राशन कार्ड है, अस्पताल के खर्च में मदद चाहिए');
+  assert.equal(h.has_ration_card, true);
+  assert.deepEqual(ids(h), ['pm_jay']);
+});
+
+test('negation', () => {
+  assert.equal(p('ration card nahi hai').has_ration_card, false);
+  assert.equal(p('I do not have a ration card').has_ration_card, false);
+  assert.equal(p('ରାସନ କାର୍ଡ ନାହିଁ').has_ration_card, false);
+  assert.equal(p('jameen nahi hai, main mazdoor hoon').owns_land, false);
+  assert.equal(p('मेरे पास ज़मीन नहीं है लेकिन राशन कार्ड है').owns_land, false);
+  assert.equal(p('मेरे पास ज़मीन नहीं है लेकिन राशन कार्ड है').has_ration_card, true);
+});
+
+test('category ST vs SC', () => {
+  assert.equal(p('हम अनुसूचित जनजाति से हैं').category, 'st');
+  assert.equal(p('हम अनुसूचित जाति से हैं').category, 'sc');
+  assert.equal(p('ame adivasi').category, 'st');
+  assert.equal(p('I am ST').category, 'st');
+});
+
+test('out of scope', () => {
+  assert.equal(parseText('what is the weather today').inScope, false);
+  assert.equal(parseText('cricket score batao').inScope, false);
+  assert.equal(parseText('mujhe pension chahiye').inScope, true);
+});
+
+test('yes / no', () => {
+  for (const y of ['haan', 'yes', 'हाँ', 'ହଁ', 'thik achhi', 'ji haan sahi hai', 'ठीक है']) assert.equal(parseYesNo(y), true, y);
+  for (const n of ['nahi', 'no', 'नहीं', 'ନା', 'ନାହିଁ', 'galat hai']) assert.equal(parseYesNo(n), false, n);
+  assert.equal(parseYesNo('hmm banana'), null);
+});
+
+test('follow-up field answers', () => {
+  assert.equal(parseField('age', '65'), 65);
+  assert.equal(parseField('age', 'sixty five'), 65);
+  assert.equal(parseField('age', 'पैंसठ साल'), undefined); // unsupported word -> asks again
+  assert.equal(parseField('age', '65 साल'), 65);
+  assert.equal(parseField('annual_income', 'dui lakh'), 200000);
+  assert.equal(parseField('annual_income', '2'), 200000);
+  assert.equal(parseField('annual_income', '80000'), 80000);
+  assert.equal(parseField('has_ration_card', 'ହଁ ଅଛି'), true);
+  assert.equal(parseField('has_ration_card', 'nahi hai'), false);
+  assert.equal(parseField('owns_land', 'ଅଛି'), true);
+  assert.equal(parseField('category', 'OBC'), 'obc');
+  assert.equal(parseField('category', 'general'), 'general');
+  assert.equal(parseField('student_level', 'college'), 'college');
+  assert.equal(parseField('class12_percentage', '82'), 82);
+  assert.equal(parseField('bpl', 'pata nahi'), null);
+});
+
+test('matching boundaries', () => {
+  assert.ok(!ids({ student_level: 'college', annual_income: 460000, class12_percentage: 90 }).includes('central_sector_scholarship'));
+  assert.ok(ids({ student_level: 'college', annual_income: 450000, class12_percentage: 80 }).includes('central_sector_scholarship'));
+  assert.ok(!ids({ category: 'obc', student_level: 'college', annual_income: 100000 }).includes('post_matric_sc_st'));
+  assert.ok(!ids({ category: 'st', student_level: 'school', annual_income: 100000 }).includes('post_matric_sc_st'));
+  assert.ok(ids({ marital_status: 'widow', age: 40, bpl: true }).includes('widow_pension'));
+  assert.ok(!ids({ marital_status: 'widow', age: 80, bpl: true }).includes('widow_pension'));
+  assert.ok(!ids({ age: 59, bpl: true }).includes('old_age_pension'));
+  assert.deepEqual(ids({ bpl: false, has_ration_card: false }), []);
+});
+
+test('missing-field questions focus on relevant schemes', () => {
+  // A farmer: ask about land first, then ration card for PM-JAY
+  const farmer = { occupation: 'farmer' };
+  assert.equal(nextMissingField(schemes, farmer, ['farmer']), 'owns_land');
+  assert.equal(nextMissingField(schemes, farmer, ['farmer'], ['owns_land']), 'has_ration_card');
+  // A 45-year-old farmer: land first, not marital status
+  assert.equal(nextMissingField(schemes, { occupation: 'farmer', age: 45 }, ['farmer']), 'owns_land');
+  // A widow without age: ask age
+  assert.equal(nextMissingField(schemes, { marital_status: 'widow', bpl: true }), 'age');
+  // A 70-year-old BPL person is asked about widowhood (unless male), never about college
+  const old = { age: 70, bpl: true, has_ration_card: true };
+  assert.equal(nextMissingField(schemes, old), 'marital_status');
+  assert.equal(nextMissingField(schemes, { ...old, gender: 'male' }), null);
+  assert.equal(nextMissingField(schemes, old, [], ['marital_status']), null);
+});
+
+test('yes/no as written by Hindi and Odia speech recognisers', async () => {
+  // English "yes"/"no"/"ok" spoken into a hi-IN or or-IN recogniser comes back in that script.
+  for (const y of ['यस', 'येस', 'ओके', 'ୟେସ', 'ଓକେ', 'ହାଁ', 'हान']) assert.equal(parseYesNo(y), true, y);
+  for (const n of ['नो', 'ନୋ', 'ନାଁ', 'नहि']) assert.equal(parseYesNo(n), false, n);
+  assert.equal(parseField('has_ration_card', 'यस'), true);
+  assert.equal(parseField('owns_land', 'ନୋ'), false);
+});
+
+test('the app ignores its own voice picked up by the mic', async () => {
+  const { isEcho } = await import('../shared/parser.js');
+  const prompt = 'I understood: Age: 19 years. Gender: Female. Is this correct? Please say yes or no.';
+  assert.equal(isEcho('is this correct please say yes or no', prompt), true);
+  assert.equal(isEcho('yes', prompt), false);
+  assert.equal(isEcho('haan sahi hai', prompt), false);
+  assert.equal(isEcho('no my age is 45 years', prompt), false);
+});

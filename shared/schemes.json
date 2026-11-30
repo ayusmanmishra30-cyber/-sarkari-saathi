@@ -1,0 +1,197 @@
+{
+  "_note": "Eligibility rules are evaluated in code (shared/match.js), never by the LLM. ops: eq, in, lte, gte, between. 'any' = at least one sub-rule must hold. 'hints' decide which unknown schemes are worth asking follow-up questions about; 'skipIf' rules out follow-up questions for a scheme.",
+  "schemes": [
+    {
+      "id": "central_sector_scholarship",
+      "icon": "graduation",
+      "rules": [
+        { "field": "student_level", "op": "in", "value": ["college"], "reason": "in_college" },
+        { "field": "annual_income", "op": "lte", "value": 450000, "reason": "income_within" },
+        { "field": "class12_percentage", "op": "gte", "value": 80, "reason": "class12_top" }
+      ],
+      "hints": [
+        { "field": "occupation", "op": "eq", "value": "student" },
+        { "field": "_hint", "op": "eq", "value": "student" }
+      ],
+      "text": {
+        "en": {
+          "name": "Central Sector Scholarship",
+          "benefit": "₹12,000 a year for graduation (first 3 years) and ₹20,000 a year for post-graduation",
+          "documents": ["Class 12 marksheet", "Family income certificate", "Aadhaar card", "College admission or fee receipt", "Bank passbook"],
+          "where": "National Scholarship Portal (scholarships.gov.in)"
+        },
+        "hi": {
+          "name": "केंद्रीय क्षेत्र छात्रवृत्ति",
+          "benefit": "स्नातक के पहले 3 साल ₹12,000 प्रति वर्ष और स्नातकोत्तर में ₹20,000 प्रति वर्ष",
+          "documents": ["12वीं की मार्कशीट", "परिवार का आय प्रमाण पत्र", "आधार कार्ड", "कॉलेज में दाखिले या फीस की रसीद", "बैंक पासबुक"],
+          "where": "राष्ट्रीय छात्रवृत्ति पोर्टल (scholarships.gov.in)"
+        },
+        "or": {
+          "name": "କେନ୍ଦ୍ରୀୟ କ୍ଷେତ୍ର ବୃତ୍ତି",
+          "benefit": "ସ୍ନାତକର ପ୍ରଥମ 3 ବର୍ଷ ପାଇଁ ବର୍ଷକୁ ₹12,000 ଏବଂ ସ୍ନାତକୋତ୍ତର ପାଇଁ ବର୍ଷକୁ ₹20,000",
+          "documents": ["+2 ମାର୍କସିଟ୍", "ପରିବାରର ଆୟ ପ୍ରମାଣପତ୍ର", "ଆଧାର କାର୍ଡ", "କଲେଜ ଆଡମିସନ୍ ବା ଫିସ୍ ରସିଦ", "ବ୍ୟାଙ୍କ ପାସବୁକ୍"],
+          "where": "ଜାତୀୟ ବୃତ୍ତି ପୋର୍ଟାଲ୍ (scholarships.gov.in)"
+        }
+      }
+    },
+    {
+      "id": "post_matric_sc_st",
+      "icon": "book",
+      "rules": [
+        { "field": "category", "op": "in", "value": ["sc", "st"], "reason": "category_scst" },
+        { "field": "student_level", "op": "in", "value": ["class11_12", "college"], "reason": "post_matric" },
+        { "field": "annual_income", "op": "lte", "value": 250000, "reason": "income_within" }
+      ],
+      "hints": [
+        { "field": "occupation", "op": "eq", "value": "student" },
+        { "field": "_hint", "op": "eq", "value": "student" }
+      ],
+      "text": {
+        "en": {
+          "name": "Post-Matric Scholarship (SC/ST)",
+          "benefit": "Your course fees are paid, plus a monthly allowance while you study after Class 10",
+          "documents": ["Caste certificate (SC/ST)", "Family income certificate", "Last exam marksheet", "Aadhaar card", "Bank passbook", "Admission proof"],
+          "where": "State scholarship portal (Odisha: scholarship.odisha.gov.in) or scholarships.gov.in"
+        },
+        "hi": {
+          "name": "पोस्ट-मैट्रिक छात्रवृत्ति (एससी/एसटी)",
+          "benefit": "10वीं के बाद की पढ़ाई की फीस और हर महीने भत्ता",
+          "documents": ["जाति प्रमाण पत्र (एससी/एसटी)", "परिवार का आय प्रमाण पत्र", "पिछली परीक्षा की मार्कशीट", "आधार कार्ड", "बैंक पासबुक", "दाखिले का प्रमाण"],
+          "where": "राज्य छात्रवृत्ति पोर्टल (ओडिशा: scholarship.odisha.gov.in) या scholarships.gov.in"
+        },
+        "or": {
+          "name": "ପୋଷ୍ଟ-ମାଟ୍ରିକ୍ ବୃତ୍ତି (SC/ST)",
+          "benefit": "ଦଶମ ପରର ପଢ଼ା ପାଇଁ ଫିସ୍ ଏବଂ ପ୍ରତି ମାସ ଭତ୍ତା",
+          "documents": ["ଜାତି ପ୍ରମାଣପତ୍ର (SC/ST)", "ପରିବାରର ଆୟ ପ୍ରମାଣପତ୍ର", "ଶେଷ ପରୀକ୍ଷାର ମାର୍କସିଟ୍", "ଆଧାର କାର୍ଡ", "ବ୍ୟାଙ୍କ ପାସବୁକ୍", "ଆଡମିସନ୍ ପ୍ରମାଣ"],
+          "where": "ରାଜ୍ୟ ବୃତ୍ତି ପୋର୍ଟାଲ୍ (ଓଡ଼ିଶା: scholarship.odisha.gov.in) କିମ୍ବା scholarships.gov.in"
+        }
+      }
+    },
+    {
+      "id": "pm_jay",
+      "icon": "health",
+      "rules": [
+        { "any": [
+          { "field": "has_ration_card", "op": "eq", "value": true, "reason": "ration_card" },
+          { "field": "bpl", "op": "eq", "value": true, "reason": "bpl" }
+        ] }
+      ],
+      "hints": [ { "always": true } ],
+      "text": {
+        "en": {
+          "name": "Ayushman Bharat PM-JAY",
+          "benefit": "Free hospital treatment up to ₹5 lakh per family every year",
+          "documents": ["Aadhaar card", "Ration card", "Any family ID card"],
+          "where": "Nearest Common Service Centre (CSC), a listed hospital, or beneficiary.nha.gov.in"
+        },
+        "hi": {
+          "name": "आयुष्मान भारत पीएम-जय",
+          "benefit": "हर साल परिवार को ₹5 लाख तक का मुफ़्त अस्पताल इलाज",
+          "documents": ["आधार कार्ड", "राशन कार्ड", "परिवार का कोई पहचान पत्र"],
+          "where": "नज़दीकी कॉमन सर्विस सेंटर (CSC), सूचीबद्ध अस्पताल, या beneficiary.nha.gov.in"
+        },
+        "or": {
+          "name": "ଆୟୁଷ୍ମାନ ଭାରତ PM-JAY",
+          "benefit": "ପ୍ରତି ବର୍ଷ ପରିବାରକୁ ₹5 ଲକ୍ଷ ପର୍ଯ୍ୟନ୍ତ ମାଗଣା ଡାକ୍ତରଖାନା ଚିକିତ୍ସା",
+          "documents": ["ଆଧାର କାର୍ଡ", "ରାସନ କାର୍ଡ", "ପରିବାରର ଯେକୌଣସି ପରିଚୟ ପତ୍ର"],
+          "where": "ନିକଟସ୍ଥ କମନ ସର୍ଭିସ ସେଣ୍ଟର (CSC), ତାଲିକାଭୁକ୍ତ ଡାକ୍ତରଖାନା, କିମ୍ବା beneficiary.nha.gov.in"
+        }
+      }
+    },
+    {
+      "id": "old_age_pension",
+      "icon": "elderly",
+      "rules": [
+        { "field": "age", "op": "gte", "value": 60, "reason": "age_min" },
+        { "field": "bpl", "op": "eq", "value": true, "reason": "bpl" }
+      ],
+      "hints": [
+        { "field": "age", "op": "gte", "value": 55 },
+        { "field": "occupation", "op": "eq", "value": "retired" },
+        { "field": "_hint", "op": "eq", "value": "elderly" }
+      ],
+      "text": {
+        "en": {
+          "name": "Old Age Pension",
+          "benefit": "A monthly pension paid to your bank account (central share ₹200–₹500, your state adds more)",
+          "documents": ["Age proof (Aadhaar or birth certificate)", "BPL card", "Bank passbook", "Passport-size photo"],
+          "where": "Block office, Gram Panchayat or municipality office, or a CSC"
+        },
+        "hi": {
+          "name": "वृद्धावस्था पेंशन",
+          "benefit": "हर महीने बैंक खाते में पेंशन (केंद्र का हिस्सा ₹200–₹500, राज्य और जोड़ता है)",
+          "documents": ["उम्र का प्रमाण (आधार या जन्म प्रमाण पत्र)", "बीपीएल कार्ड", "बैंक पासबुक", "पासपोर्ट साइज़ फोटो"],
+          "where": "ब्लॉक कार्यालय, ग्राम पंचायत या नगरपालिका कार्यालय, या CSC"
+        },
+        "or": {
+          "name": "ବାର୍ଦ୍ଧକ୍ୟ ଭତ୍ତା",
+          "benefit": "ପ୍ରତି ମାସ ବ୍ୟାଙ୍କ ଖାତାକୁ ଭତ୍ତା (କେନ୍ଦ୍ରର ଅଂଶ ₹200–₹500, ରାଜ୍ୟ ଅଧିକ ଯୋଗ କରେ)",
+          "documents": ["ବୟସ ପ୍ରମାଣ (ଆଧାର ବା ଜନ୍ମ ପ୍ରମାଣପତ୍ର)", "BPL କାର୍ଡ", "ବ୍ୟାଙ୍କ ପାସବୁକ୍", "ପାସପୋର୍ଟ ସାଇଜ୍ ଫଟୋ"],
+          "where": "ବ୍ଲକ୍ ଅଫିସ୍, ଗ୍ରାମ ପଞ୍ଚାୟତ ବା ପୌରପାଳିକା ଅଫିସ୍, କିମ୍ବା CSC"
+        }
+      }
+    },
+    {
+      "id": "widow_pension",
+      "icon": "widow",
+      "rules": [
+        { "field": "marital_status", "op": "eq", "value": "widow", "reason": "widow" },
+        { "field": "age", "op": "between", "value": [40, 79], "reason": "age_range" },
+        { "field": "bpl", "op": "eq", "value": true, "reason": "bpl" }
+      ],
+      "hints": [],
+      "skipIf": [ { "field": "gender", "op": "eq", "value": "male" } ],
+      "text": {
+        "en": {
+          "name": "Widow Pension",
+          "benefit": "A monthly pension paid to your bank account (central share ₹300, your state adds more)",
+          "documents": ["Husband's death certificate", "Age proof", "BPL card", "Aadhaar card", "Bank passbook"],
+          "where": "Block office, Gram Panchayat or municipality office, or a CSC"
+        },
+        "hi": {
+          "name": "विधवा पेंशन",
+          "benefit": "हर महीने बैंक खाते में पेंशन (केंद्र का हिस्सा ₹300, राज्य और जोड़ता है)",
+          "documents": ["पति का मृत्यु प्रमाण पत्र", "उम्र का प्रमाण", "बीपीएल कार्ड", "आधार कार्ड", "बैंक पासबुक"],
+          "where": "ब्लॉक कार्यालय, ग्राम पंचायत या नगरपालिका कार्यालय, या CSC"
+        },
+        "or": {
+          "name": "ବିଧବା ଭତ୍ତା",
+          "benefit": "ପ୍ରତି ମାସ ବ୍ୟାଙ୍କ ଖାତାକୁ ଭତ୍ତା (କେନ୍ଦ୍ରର ଅଂଶ ₹300, ରାଜ୍ୟ ଅଧିକ ଯୋଗ କରେ)",
+          "documents": ["ସ୍ୱାମୀଙ୍କ ମୃତ୍ୟୁ ପ୍ରମାଣପତ୍ର", "ବୟସ ପ୍ରମାଣ", "BPL କାର୍ଡ", "ଆଧାର କାର୍ଡ", "ବ୍ୟାଙ୍କ ପାସବୁକ୍"],
+          "where": "ବ୍ଲକ୍ ଅଫିସ୍, ଗ୍ରାମ ପଞ୍ଚାୟତ ବା ପୌରପାଳିକା ଅଫିସ୍, କିମ୍ବା CSC"
+        }
+      }
+    },
+    {
+      "id": "pm_kisan",
+      "icon": "farmer",
+      "rules": [
+        { "field": "owns_land", "op": "eq", "value": true, "reason": "owns_land" }
+      ],
+      "hints": [
+        { "field": "occupation", "op": "eq", "value": "farmer" },
+        { "field": "_hint", "op": "eq", "value": "farmer" }
+      ],
+      "text": {
+        "en": {
+          "name": "PM-KISAN",
+          "benefit": "₹6,000 a year, paid in three instalments of ₹2,000 to your bank account",
+          "documents": ["Land record (ROR / patta)", "Aadhaar card", "Bank passbook linked to Aadhaar"],
+          "where": "pmkisan.gov.in, a CSC, or your block agriculture office"
+        },
+        "hi": {
+          "name": "पीएम-किसान",
+          "benefit": "हर साल ₹6,000, ₹2,000 की तीन किस्तों में बैंक खाते में",
+          "documents": ["ज़मीन के कागज़ (खतौनी / पट्टा)", "आधार कार्ड", "आधार से जुड़ी बैंक पासबुक"],
+          "where": "pmkisan.gov.in, CSC, या ब्लॉक कृषि कार्यालय"
+        },
+        "or": {
+          "name": "PM-KISAN",
+          "benefit": "ବର୍ଷକୁ ₹6,000, ₹2,000ର ତିନି କିସ୍ତିରେ ବ୍ୟାଙ୍କ ଖାତାକୁ",
+          "documents": ["ଜମି କାଗଜ (ROR / ପଟ୍ଟା)", "ଆଧାର କାର୍ଡ", "ଆଧାର ସହ ଯୋଡ଼ା ବ୍ୟାଙ୍କ ପାସବୁକ୍"],
+          "where": "pmkisan.gov.in, CSC, କିମ୍ବା ବ୍ଲକ୍ କୃଷି ଅଫିସ୍"
+        }
+      }
+    }
+  ]
+}

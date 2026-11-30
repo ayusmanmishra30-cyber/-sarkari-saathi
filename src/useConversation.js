@@ -1,0 +1,364 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LANGUAGES, t } from '../shared/languages.js';
+import { isEcho, parseField, parseText, parseYesNo, ENUMS, BOOLEAN_FIELDS, NUMBER_FIELDS } from '../shared/parser.js';
+import { matchSchemes, nextMissingField } from '../shared/match.js';
+import { reasonLines, spokenSummary, spokenValue } from '../shared/format.js';
+import schemeData from '../shared/schemes.json';
+import * as voice from './lib/voice.js';
+import { extractProfile } from './lib/api.js';
+
+export const SCHEMES = schemeData.schemes;
+const MAX_FOLLOW_UPS = 3;
+const CANCELLED = Symbol('cancelled');
+
+export const schemeText = (scheme, lang) => scheme.text[lang] || scheme.text.en;
+
+export function cardSpeech(match, profile, lang) {
+  const txt = schemeText(match.scheme, lang);
+  return t(lang, 'say.cardSpeech', {
+    name: txt.name,
+    benefit: txt.benefit,
+    why: reasonLines(match, profile, lang).join(', '),
+    where: txt.where,
+  });
+}
+
+function choicesFor(field) {
+  if (BOOLEAN_FIELDS.includes(field)) return { type: 'yesno', dontKnow: true };
+  if (field === 'occupation') return { type: 'options', field, options: ENUMS.occupation, dontKnow: false };
+  if (ENUMS[field]) return { type: 'options', field, options: ENUMS[field], dontKnow: true };
+  return { type: 'none', dontKnow: true };
+}
+
+export function useConversation() {
+  const [lang, setLangState] = useState('or');
+  const [screen, setScreen] = useState('home'); // home | talk | results
+  const [status, setStatus] = useState('idle'); // idle | speaking | listening | thinking
+  const [assistantText, setAssistantText] = useState('');
+  const [transcript, setTranscript] = useState('');
+  const [showTextBox, setShowTextBox] = useState(!voice.canRecognise);
+  const [notices, setNotices] = useState([]);
+  const [choices, setChoices] = useState(null);
+  const [profile, setProfile] = useState({});
+  const [showSummary, setShowSummary] = useState(false);
+  const [results, setResults] = useState(null);
+  const [activeCard, setActiveCard] = useState(null);
+  const [llm, setLlm] = useState(null);
+
+  const runRef = useRef(0);
+  const inputRef = useRef(null);
+  const awaitingRef = useRef(false); // inside askLoop, waiting for an answer to the current prompt
+  const earlyRef = useRef(null);
+  const lastSpokenRef = useRef(''); // what the app last said, to recognise its own echo // a tap/typed answer that arrived while a prompt was still being spoken
+  const langRef = useRef(lang);
+  const speakLangRef = useRef(lang);
+  const recLangRef = useRef(LANGUAGES[lang].speech);
+  const micBlockedRef = useRef(false);
+
+  useEffect(() => {
+    fetch('/api/health').then((r) => r.json()).then((d) => setLlm(d.llm || null)).catch(() => setLlm(null));
+  }, []);
+
+  const setLang = useCallback((code) => { langRef.current = code; setLangState(code); }, []);
+  const addNotice = useCallback((key) => setNotices((n) => (n.includes(key) ? n : [...n, key])), []);
+
+  // ---- low-level helpers -------------------------------------------------
+
+  const live = (id) => { if (id !== runRef.current) throw CANCELLED; };
+  const step = async (id, promise) => { const v = await promise; live(id); return v; };
+
+  /** Show a line in the UI language and speak it (in Hindi if the device has no Odia voice). */
+  const say = async (id, build) => {
+    live(id);
+    const text = build(langRef.current);
+    setAssistantText(text);
+    setStatus('speaking');
+    const sl = speakLangRef.current;
+    const spoken = sl === langRef.current ? text : build(sl);
+    lastSpokenRef.current = `${text} ${spoken}`;
+    await voice.speak(spoken, LANGUAGES[sl].speech);
+    live(id);
+    setStatus('idle');
+  };
+
+  const deliver = (payload, request) => {
+    const cur = inputRef.current;
+    if (!cur || (request && cur !== request)) return;
+    inputRef.current = null;
+    cur.resolve(payload);
+  };
+
+  const startListening = () => {
+    const request = inputRef.current;
+    if (!request || !voice.canRecognise || voice.isListening()) return;
+    setStatus('listening');
+    setTranscript('');
+    voice.listen({ lang: recLangRef.current, onInterim: setTranscript }).then((r) => {
+      setStatus((s) => (s === 'listening' ? 'idle' : s));
+      deliver({ kind: 'voice', ...r }, request);
+    });
+  };
+
+  const getInput = (auto) => new Promise((resolve) => {
+    if (earlyRef.current) { const early = earlyRef.current; earlyRef.current = null; resolve(early); return; }
+    inputRef.current = { resolve };
+    if (auto) startListening();
+  });
+
+  /** Typed text and button taps count even while a prompt is still being spoken. */
+  const answer = (payload) => {
+    if (inputRef.current) deliver(payload);
+    else if (awaitingRef.current) earlyRef.current = payload;
+  };
+
+  /** Ask (optionally speaking a prompt) and wait for an answer by voice, typing or button. */
+  const askLoop = async (id, { prompt, choices: ch = null }) => {
+    let failures = 0;
+    let speakNext = prompt;
+    earlyRef.current = null;
+    awaitingRef.current = true;
+    setChoices(ch); // show buttons straight away; tapping one interrupts the prompt
+    for (;;) {
+      if (speakNext && !earlyRef.current) await say(id, speakNext);
+      speakNext = null;
+      const auto = voice.canRecognise && failures < 2 && !micBlockedRef.current;
+      const r = await step(id, getInput(auto));
+      if (r.kind === 'text' || r.kind === 'choice') { setChoices(null); awaitingRef.current = false; return r; }
+      switch (r.status) {
+        case 'ok':
+          // The mic caught the app's own voice: ignore it and keep listening.
+          if (isEcho(r.text, lastSpokenRef.current)) { setTranscript(''); break; }
+          setChoices(null);
+          awaitingRef.current = false;
+          return { kind: 'text', text: r.text };
+        case 'silence':
+        case 'error':
+          if (!auto) break; // manual mic tap with nothing said: just wait again
+          failures += 1;
+          if (failures >= 2) {
+            setShowTextBox(true);
+            speakNext = (L) => t(L, 'say.offerTyping');
+          } else {
+            speakNext = (L) => `${t(L, 'say.didntHear')} ${prompt ? prompt(L) : t(L, 'say.askAgain')}`;
+          }
+          break;
+        case 'lang-unsupported':
+          recLangRef.current = LANGUAGES[LANGUAGES[langRef.current].speechFallback || 'hi'].speech;
+          addNotice('odiaRecognitionMissing');
+          setShowTextBox(true);
+          speakNext = (L) => t(L, 'say.odiaRecognitionMissing');
+          break;
+        case 'denied':
+          micBlockedRef.current = true;
+          addNotice('micBlocked');
+          setShowTextBox(true);
+          speakNext = (L) => t(L, 'say.micBlocked');
+          break;
+        case 'unsupported':
+          addNotice('noSpeechSupport');
+          setShowTextBox(true);
+          break;
+        default:
+          break; // cancelled
+      }
+    }
+  };
+
+  // ---- conversation steps --------------------------------------------------
+
+  const confirmProfile = async (id, ctx) => {
+    setProfile({ ...ctx.profile });
+    setShowSummary(true);
+    const summaryPrompt = (L) => `${t(L, 'say.summaryIntro')} ${spokenSummary(ctx.profile, L)}. ${t(L, 'say.confirm')}`;
+    let prompt = summaryPrompt;
+    for (;;) {
+      const r = await askLoop(id, { prompt, choices: { type: 'yesno' } });
+      const yn = r.kind === 'choice' ? r.value : parseYesNo(r.text);
+      if (r.kind === 'text') {
+        // "No, my age is 45" — take the correction and read back again.
+        const fix = parseText(r.text).profile;
+        if (yn !== true && Object.keys(fix).length) {
+          ctx.profile = { ...ctx.profile, ...fix };
+          setProfile({ ...ctx.profile });
+          prompt = summaryPrompt;
+          continue;
+        }
+      }
+      if (yn === true) return true;
+      if (yn === false) return false;
+      prompt = (L) => t(L, 'say.yesNoUnclear');
+    }
+  };
+
+  const askField = async (id, field) => {
+    const ch = choicesFor(field);
+    const question = (L) => t(L, `questions.${field}`);
+    let prompt = question;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await askLoop(id, { prompt, choices: ch });
+      if (r.kind === 'choice' && r.value === '__dontknow') return null;
+      let value = r.kind === 'choice' ? r.value : parseField(field, r.text);
+      if (value === null) return null;
+      if (value === undefined) {
+        prompt = (L) => `${t(L, 'say.fieldNotUnderstood')} ${question(L)}`;
+        continue;
+      }
+      if (NUMBER_FIELDS.includes(field)) {
+        // Numbers are easy to mishear: read them back.
+        const v = value;
+        const c = await askLoop(id, { prompt: (L) => t(L, 'say.numberConfirm', { value: spokenValue(field, v, L) }), choices: { type: 'yesno' } });
+        const yn = c.kind === 'choice' ? c.value : parseYesNo(c.text);
+        if (yn === false) { prompt = question; continue; }
+        if (yn === null && c.kind === 'text') {
+          const again = parseField(field, c.text);
+          if (again !== undefined && again !== null) value = again;
+        }
+      }
+      return value;
+    }
+    return undefined;
+  };
+
+  const showResults = async (id, ctx) => {
+    const matches = matchSchemes(SCHEMES, ctx.profile, ctx.hints);
+    setProfile({ ...ctx.profile });
+    setResults({ matches, profile: { ...ctx.profile } });
+    setScreen('results');
+    setChoices(null);
+    if (!matches.length) {
+      await say(id, (L) => t(L, 'say.noMatch', {
+        situations: Object.values(t(L, 'situations')).join(', '),
+      }));
+      return;
+    }
+    await say(id, (L) => (matches.length === 1 ? t(L, 'say.resultsIntroOne') : t(L, 'say.resultsIntro', { n: matches.length })));
+    for (const m of matches) {
+      setActiveCard(m.scheme.id);
+      await say(id, (L) => cardSpeech(m, ctx.profile, L));
+    }
+    setActiveCard(null);
+  };
+
+  const run = async (id) => {
+    await step(id, voice.voicesReady());
+    const code = langRef.current;
+    const fallback = LANGUAGES[code].speechFallback;
+    speakLangRef.current = fallback && voice.canSpeak && !voice.hasVoice(LANGUAGES[code].speech) ? fallback : code;
+    if (speakLangRef.current !== code) addNotice('odiaVoiceMissing');
+    if (!voice.canRecognise) addNotice('noSpeechSupport');
+
+    const ctx = { profile: {}, hints: [] };
+    let opening = (L) => t(L, 'say.greeting');
+    let emptyRounds = 0;
+
+    for (;;) {
+      const r = await askLoop(id, { prompt: opening });
+      if (r.kind !== 'text') continue;
+      setStatus('thinking');
+      setShowSummary(false);
+      const res = await step(id, extractProfile(r.text));
+      setStatus('idle');
+      if (!Object.keys(res.profile).length) {
+        emptyRounds += 1;
+        if (emptyRounds >= 3) return showResults(id, ctx);
+        opening = res.in_scope
+          ? (L) => `${t(L, 'say.notUnderstood')} ${t(L, 'say.askAgain')}`
+          : (L) => `${t(L, 'say.outOfScope')} ${t(L, 'say.askAgain')}`;
+        continue;
+      }
+      ctx.profile = { ...ctx.profile, ...res.profile };
+      ctx.hints = [...new Set([...ctx.hints, ...res.hints])];
+      if (await confirmProfile(id, ctx)) break;
+      ctx.profile = {};
+      ctx.hints = [];
+      setProfile({});
+      setShowSummary(false);
+      opening = (L) => t(L, 'say.sayAgainFull');
+    }
+
+    const asked = [];
+    for (let i = 0; i < MAX_FOLLOW_UPS; i++) {
+      const field = nextMissingField(SCHEMES, ctx.profile, ctx.hints, asked);
+      if (!field) break;
+      asked.push(field);
+      const value = await askField(id, field);
+      if (value !== undefined && value !== null) {
+        ctx.profile = { ...ctx.profile, [field]: value };
+        setProfile({ ...ctx.profile });
+      }
+    }
+    await showResults(id, ctx);
+  };
+
+  // ---- public actions --------------------------------------------------------
+
+  const reset = () => {
+    runRef.current += 1;
+    voice.cancelSpeech();
+    voice.stopListening(true);
+    inputRef.current = null;
+    earlyRef.current = null;
+    awaitingRef.current = false;
+    setStatus('idle');
+    setTranscript('');
+    setAssistantText('');
+    setChoices(null);
+    setActiveCard(null);
+  };
+
+  const start = () => {
+    reset();
+    const id = runRef.current;
+    recLangRef.current = LANGUAGES[langRef.current].speech;
+    micBlockedRef.current = false;
+    setNotices([]);
+    setProfile({});
+    setShowSummary(false);
+    setResults(null);
+    setShowTextBox(!voice.canRecognise);
+    setScreen('talk');
+    run(id).catch((err) => { if (err !== CANCELLED) console.error(err); });
+  };
+
+  const goHome = () => { reset(); setScreen('home'); setResults(null); };
+
+  const micTap = () => {
+    if (status === 'speaking') { voice.cancelSpeech(); return; }
+    if (voice.isListening()) { voice.stopListening(false); return; }
+    startListening();
+  };
+
+  const submitText = (text) => {
+    const clean = text.trim();
+    if (!clean) return;
+    voice.stopListening(true);
+    voice.cancelSpeech();
+    setTranscript(clean);
+    answer({ kind: 'text', text: clean });
+  };
+
+  const choose = (value) => {
+    voice.stopListening(true);
+    voice.cancelSpeech();
+    answer({ kind: 'choice', value });
+  };
+
+  /** Read one result card aloud again (stops any other speech). */
+  const replay = (match) => {
+    runRef.current += 1;
+    const id = runRef.current;
+    setActiveCard(match.scheme.id);
+    say(id, (L) => cardSpeech(match, results.profile, L))
+      .then(() => setActiveCard(null))
+      .catch(() => {});
+  };
+
+  const stopSpeaking = () => { runRef.current += 1; voice.cancelSpeech(); setStatus('idle'); setActiveCard(null); };
+
+  return {
+    lang, setLang, screen, status, assistantText, transcript, showTextBox, notices, choices,
+    profile, showSummary, results, activeCard, llm,
+    start, goHome, micTap, submitText, choose, replay, stopSpeaking,
+    canRecognise: voice.canRecognise,
+  };
+}

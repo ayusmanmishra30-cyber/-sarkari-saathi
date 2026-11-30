@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    image: sarkari-saathi
+    ports:
+      - "3000:3000"
+    # Keys are optional. With none set, the app uses its rule-based parser.
+    # Values come from your shell or an optional .env file next to this one.
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    restart: unless-stopped
