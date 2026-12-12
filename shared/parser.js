@@ -209,7 +209,9 @@ const has = (s, re) => { re.lastIndex = 0; return re.test(s); };
 const passedAfter = (s, hit) => has(s.slice(hit.end, hit.end + 12), KW.passed);
 
 const STATES = [
-  ['Odisha', ['odisha', 'orissa', 'odisa', 'orisa', 'ओडिशा', 'उड़ीसा', 'ओड़िशा', 'ଓଡ଼ିଶା', 'ଓଡିଶା']],
+  ['Odisha', ['odisha', 'orissa', 'odisa', 'orisa', 'ओडिशा', 'उड़ीसा', 'ओड़िशा', 'ଓଡ଼ିଶା', 'ଓଡିଶା',
+    // Odia case endings: from / in / of Odisha
+    'ଓଡ଼ିଶାରୁ', 'ଓଡ଼ିଶାରେ', 'ଓଡ଼ିଶାର', 'ଓଡିଶାରୁ', 'ଓଡିଶାରେ', 'ଓଡିଶାର', 'ओडिशा से', 'ओडिशा में', 'ओडिशा का', 'ओडिशा की']],
   ['Bihar', ['bihar', 'बिहार', 'ବିହାର']],
   ['Jharkhand', ['jharkhand', 'झारखंड', 'झारखण्ड', 'ଝାଡ଼ଖଣ୍ଡ']],
   ['West Bengal', ['west bengal', 'bengal', 'पश्चिम बंगाल', 'बंगाल', 'ପଶ୍ଚିମବଙ୍ଗ']],

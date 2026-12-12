@@ -118,10 +118,11 @@ test('matching boundaries', () => {
 });
 
 test('missing-field questions focus on relevant schemes', () => {
-  // A farmer: ask about land first, then ration card for PM-JAY
+  // A farmer: ask about land first, then state (CM-KISAN), then ration card for PM-JAY
   const farmer = { occupation: 'farmer' };
   assert.equal(nextMissingField(schemes, farmer, ['farmer']), 'owns_land');
-  assert.equal(nextMissingField(schemes, farmer, ['farmer'], ['owns_land']), 'has_ration_card');
+  assert.equal(nextMissingField(schemes, farmer, ['farmer'], ['owns_land']), 'state'); // for CM-KISAN (Odisha)
+  assert.equal(nextMissingField(schemes, farmer, ['farmer'], ['owns_land', 'state']), 'age'); // for the PM-SYM pension
   // A 45-year-old farmer: land first, not marital status
   assert.equal(nextMissingField(schemes, { occupation: 'farmer', age: 45 }, ['farmer']), 'owns_land');
   // A widow without age: ask age
@@ -200,4 +201,21 @@ test('English-letter transcripts are spotted (Odia not recognised)', async () =>
   assert.equal(isLatinOnly('more boys are sixty five'), true);
   assert.equal(isLatinOnly('65'), false);
   assert.equal(isLatinOnly('ମୋ ବୟସ 65'), false);
+});
+
+test('new schemes: Subhadra, CM-KISAN, PM-SYM', () => {
+  const S = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8')).schemes;
+  const ids = (txt) => { const { profile, hints } = parseText(txt); return matchSchemes(S, profile, hints).map((m) => m.scheme.id); };
+  assert.ok(ids('I am a woman, 34 years old, from Odisha. We have a ration card.').includes('subhadra'));
+  assert.ok(ids('ମୁଁ ୩୪ ବର୍ଷର ମହିଳା, ଓଡ଼ିଶାରୁ। ଆମର ରାସନ କାର୍ଡ ଅଛି।').includes('subhadra'));
+  assert.ok(!ids('I am a woman, 34 years old, from Bihar. We have a ration card.').includes('subhadra'));
+  assert.ok(!ids('I am a woman, 65 years old, from Odisha, ration card').includes('subhadra'));
+  assert.ok(ids('I am a farmer from Odisha and I have 2 acres of land.').includes('cm_kisan'));
+  assert.ok(ids('I am a daily wage labourer, 28 years old. I earn 9000 a month.').includes('pm_sym'));
+  assert.ok(!ids('I am a labourer, 45 years old, earning 9000 a month').includes('pm_sym'));
+});
+
+test('a 34-year-old homemaker is not asked about studies', () => {
+  const p = { age: 34, gender: 'female', state: 'Odisha', annual_income: 100000, has_ration_card: true, occupation: 'homemaker' };
+  assert.notEqual(nextMissingField(schemes, p, [], ['owns_land']), 'student_level');
 });

@@ -4,10 +4,10 @@ A voice-first web prototype that tells low-income families in India which govern
 
 - **Voice in and out** with the browser's Web Speech API (`or-IN`, `hi-IN`, `en-IN`). If the browser can't recognise Odia, the app says so, listens in Hindi instead, and shows a text box so people can type in Odia.
 - **Understanding:** an LLM (Claude or OpenAI) turns speech into strict JSON *if* an API key is set. Without a key, a built-in rule-based parser understands Odia, Hindi and English words and numbers, in native script or romanised ("dui lakh", "do lakh", "2 lakh", "jhia", "beti", "vidhwa", "chasa", "BPL").
-- **Eligibility is decided in code, never by the LLM.** It uses six schemes stored in [`shared/schemes.json`](shared/schemes.json).
+- **Eligibility is decided in code, never by the LLM.** It uses nine schemes stored in [`shared/schemes.json`](shared/schemes.json).
 - **Safety:** a fixed banner says *"Sarkari Saathi never asks for money or OTP"*. "Send summary" and "Set reminder" show on-screen previews only.
 
-Covered schemes: Central Sector Scholarship, Post-Matric Scholarship (SC/ST), Ayushman Bharat PM-JAY, Old Age Pension, Widow Pension and PM-KISAN.
+Covered schemes: Central Sector Scholarship, Post-Matric Scholarship (SC/ST), Ayushman Bharat PM-JAY, Old Age Pension, Widow Pension, PM-KISAN, PM Shram Yogi Maan-dhan, and two Odisha schemes: Subhadra Yojana and CM-KISAN. Each new scheme links to its official page; check it there before applying, as rules change.
 
 ## Run it
 
@@ -44,6 +44,9 @@ Tap the mic and say one of these (or tap **"What can I ask?"** in the app):
 | Old Age Pension | "ମୋ ବୟସ 67 ବର୍ଷ, ଆମେ BPL ପରିବାର।" (I am 67, we are a BPL family.) |
 | Widow Pension | "Main vidhwa hoon, umar 52 saal, BPL card hai." |
 | PM-KISAN | "Mu chasa, mora 2 acre jami achhi." (I am a farmer, I have 2 acres of land.) |
+| Subhadra Yojana (Odisha) | "I am a woman, 34 years old, from Odisha. We have a ration card." |
+| CM-KISAN (Odisha) | "I am a farmer from Odisha and I have 2 acres of land." |
+| PM Shram Yogi Maan-dhan | "I am a daily wage labourer, 28 years old. I earn 9000 a month." |
 
 Then answer "yes" (ହଁ / हाँ) to confirm, and answer any follow-up questions by voice, by typing, or with the on-screen buttons.
 

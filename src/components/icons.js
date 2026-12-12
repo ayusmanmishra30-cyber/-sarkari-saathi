@@ -1,6 +1,6 @@
 import {
   BadgeCheck, BookOpen, Briefcase, CalendarDays, GraduationCap, HandHeart, HeartPulse, IdCard, Landmark, MapPin,
-  Percent, PersonStanding, ScrollText, Tractor, User, Users, Wallet, Wheat,
+  HandCoins, Hammer, Percent, PersonStanding, Sparkles, ScrollText, Tractor, User, Users, Wallet, Wheat,
 } from 'lucide-react';
 
 export const SCHEME_ICONS = {
@@ -10,6 +10,9 @@ export const SCHEME_ICONS = {
   elderly: PersonStanding,
   widow: HandHeart,
   farmer: Wheat,
+  women: Sparkles,
+  pension: HandCoins,
+  kisan: Wheat,
 };
 
 export const FIELD_ICONS = {
@@ -33,6 +36,8 @@ export const SITUATION_ICONS = {
   widow: HandHeart,
   farmer: Wheat,
   health: HeartPulse,
+  women: Sparkles,
+  workers: Hammer,
 };
 
 export { Landmark, ScrollText };

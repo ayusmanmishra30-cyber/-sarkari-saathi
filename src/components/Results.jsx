@@ -51,8 +51,8 @@ function SchemeCard({ match, profile, lang, active, onReplay, onStop }) {
         ) : (
           <button type="button" className="btn-outline" onClick={onReplay}><Volume2 size={24} aria-hidden /> {t(lang, 'ui.replay')}</button>
         )}
-        <a href="https://www.myscheme.gov.in" target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-2 text-brand underline underline-offset-4">
-          <ExternalLink size={22} aria-hidden /> {t(lang, 'ui.latestDetails')}
+        <a href={match.scheme.source || 'https://www.myscheme.gov.in'} target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-2 text-brand underline underline-offset-4">
+          <ExternalLink size={22} aria-hidden /> {match.scheme.source ? t(lang, 'ui.officialPage') : t(lang, 'ui.latestDetails')}
         </a>
       </div>
     </article>
