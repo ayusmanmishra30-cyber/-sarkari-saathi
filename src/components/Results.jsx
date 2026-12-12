@@ -1,20 +1,21 @@
-import { useState } from 'react';
-import { BellRing, CheckCircle2, ExternalLink, FileText, MapPin, MessageSquareText, Square, Volume2 } from 'lucide-react';
+import { BellRing, CheckCircle2, ExternalLink, FileText, MapPin, MessageSquareText, Mic, Square, Volume2 } from 'lucide-react';
 import { t } from '../../shared/languages.js';
 import { reasonLines } from '../../shared/format.js';
 import { schemeText } from '../useConversation.js';
 import Modal from './Modal.jsx';
 import { SCHEME_ICONS, SITUATION_ICONS } from './icons.js';
 
-function SchemeCard({ match, profile, lang, active, onReplay, onStop }) {
+function SchemeCard({ match, number, profile, lang, active, onReplay, onStop }) {
   const txt = schemeText(match.scheme, lang);
   const Icon = SCHEME_ICONS[match.scheme.icon];
   const reasons = reasonLines(match, profile, lang);
   return (
     <article className={`rounded-3xl border-2 p-5 transition-colors ${active ? 'border-brand bg-brand-light/60' : 'border-slate-200 bg-white'}`}>
       <header className="flex items-start gap-4">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white">
+        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white">
           <Icon size={32} aria-hidden />
+          {/* Number to say aloud ("two") to hear this card */}
+          <span className="absolute -left-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-amber-400 text-lg font-bold text-slate-900">{number}</span>
         </span>
         <div>
           <h3 className="text-2xl font-bold text-brand">{txt.name}</h3>
@@ -65,7 +66,8 @@ function PreviewBubble({ children }) {
 
 export default function Results({ c }) {
   const { lang, results } = c;
-  const [preview, setPreview] = useState(null); // 'summary' | 'reminder'
+  const preview = c.resultsModal; // 'summary' | 'reminder', also opened by voice
+  const setPreview = c.setResultsModal;
   const matches = results?.matches || [];
   const names = matches.map((m) => schemeText(m.scheme, lang).name);
 
@@ -105,9 +107,21 @@ export default function Results({ c }) {
         {matches.length === 1 ? t(lang, 'ui.resultsTitleOne') : t(lang, 'ui.resultsTitle', { n: matches.length })}
       </h1>
 
-      {matches.map((m) => (
+      {c.canRecognise && (
+        <section className="flex flex-col gap-2 rounded-3xl border-2 border-brand/30 bg-brand-light/40 p-4">
+          <button type="button" className={c.status === 'listening' ? 'btn-outline' : 'btn-primary'} onClick={c.status === 'listening' ? c.stopSpeaking : c.listenCommands}>
+            {c.status === 'listening' ? <Square size={26} aria-hidden /> : <Mic size={26} aria-hidden />}
+            {c.status === 'listening' ? t(lang, 'ui.listening') : t(lang, 'ui.speakCommand')}
+          </button>
+          <p className="text-slate-700">{t(lang, 'ui.commandHint')}</p>
+          {c.transcript && <p className="text-xl font-semibold text-slate-900" aria-live="polite">“{c.transcript}”</p>}
+        </section>
+      )}
+
+      {matches.map((m, i) => (
         <SchemeCard
           key={m.scheme.id}
+          number={i + 1}
           match={m}
           profile={results.profile}
           lang={lang}

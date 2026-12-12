@@ -6,6 +6,7 @@ import { reasonLines, spokenSummary, spokenValue } from '../shared/format.js';
 import schemeData from '../shared/schemes.json';
 import * as voice from './lib/voice.js';
 import { odiaToDevanagari } from '../shared/transliterate.js';
+import { parseCommand } from '../shared/commands.js';
 import { extractProfile } from './lib/api.js';
 
 export const SCHEMES = schemeData.schemes;
@@ -36,6 +37,12 @@ export function cardSpeech(match, profile, lang) {
   });
 }
 
+/** One line per scheme for the first read-out: number, name and the main benefit. */
+export function cardShortSpeech(match, index, lang) {
+  const txt = schemeText(match.scheme, lang);
+  return t(lang, 'say.cardShort', { n: index + 1, name: txt.name, short: txt.short || txt.benefit });
+}
+
 function choicesFor(field) {
   if (BOOLEAN_FIELDS.includes(field)) return { type: 'yesno', dontKnow: true };
   if (field === 'occupation') return { type: 'options', field, options: ENUMS.occupation, dontKnow: false };
@@ -56,6 +63,7 @@ export function useConversation() {
   const [showSummary, setShowSummary] = useState(false);
   const [results, setResults] = useState(null);
   const [activeCard, setActiveCard] = useState(null);
+  const [resultsModal, setResultsModal] = useState(null); // 'summary' | 'reminder'
   const [llm, setLlm] = useState(null);
 
   const runRef = useRef(0);
@@ -262,6 +270,7 @@ export function useConversation() {
     setResults({ matches, profile: { ...ctx.profile } });
     setScreen('results');
     setChoices(null);
+    setTranscript(''); // the last answer belongs to the conversation, not the command panel
     if (!matches.length) {
       await say(id, (L) => t(L, 'say.noMatch', {
         situations: Object.values(t(L, 'situations')).join(', '),
@@ -269,11 +278,65 @@ export function useConversation() {
       return;
     }
     await say(id, (L) => (matches.length === 1 ? t(L, 'say.resultsIntroOne') : t(L, 'say.resultsIntro', { n: matches.length })));
-    for (const m of matches) {
+    await readShortList(id, matches);
+    await commandLoop(id, matches, ctx.profile, true);
+  };
+
+  const readShortList = async (id, matches) => {
+    for (const [i, m] of matches.entries()) {
       setActiveCard(m.scheme.id);
-      await say(id, (L) => cardSpeech(m, ctx.profile, L));
+      await say(id, (L) => cardShortSpeech(m, i, L));
     }
     setActiveCard(null);
+  };
+
+  /**
+   * Results screen by voice: "2" / "Subhadra" reads that card in full, plus "next",
+   * "repeat", "summary", "reminder", "start over" and "stop". Ends quietly after two
+   * silences; the "Speak a command" button starts it again.
+   */
+  const commandLoop = async (id, matches, profile, withHelp) => {
+    if (!voice.canRecognise || micBlockedRef.current) return;
+    if (withHelp) await say(id, (L) => t(L, 'say.commandsHelp'));
+    let current = -1;
+    let misses = 0;
+    const readCard = async (i) => {
+      current = i;
+      setActiveCard(matches[i].scheme.id);
+      await say(id, (L) => cardSpeech(matches[i], profile, L));
+      setActiveCard(null);
+    };
+    while (misses < 2) {
+      const r = await step(id, getInput(true));
+      if (r.kind === 'voice' && r.status !== 'ok') {
+        if (r.status === 'silence' || r.status === 'error') { misses += 1; continue; }
+        if (r.status === 'denied') { micBlockedRef.current = true; addNotice('micBlocked'); }
+        return;
+      }
+      const text = r.text ?? '';
+      if (r.kind === 'voice' && isEcho(text, lastSpokenRef.current)) continue;
+      setTranscript(text);
+      const cmd = parseCommand(text, matches);
+      if (!cmd) { misses += 1; await say(id, (L) => t(L, 'say.commandNotUnderstood')); continue; }
+      misses = 0;
+      switch (cmd.type) {
+        case 'detail': await readCard(cmd.index); break;
+        case 'next':
+          if (current + 1 < matches.length) await readCard(current + 1);
+          else await say(id, (L) => t(L, 'say.noMoreCards'));
+          break;
+        case 'repeat':
+          if (current >= 0) await readCard(current);
+          else await readShortList(id, matches);
+          break;
+        case 'summary': setResultsModal('summary'); await say(id, (L) => t(L, 'say.summaryShown')); break;
+        case 'reminder': setResultsModal('reminder'); await say(id, (L) => t(L, 'say.reminderShown')); break;
+        case 'restart': start(); return;
+        case 'stop': default: setTranscript(''); return;
+      }
+    }
+    setTranscript('');
+    await say(id, (L) => t(L, 'say.commandsIdle'));
   };
 
   const run = async (id) => {
@@ -360,6 +423,7 @@ export function useConversation() {
     setProfile({});
     setShowSummary(false);
     setResults(null);
+    setResultsModal(null);
     setShowTextBox(!voice.canRecognise);
     setScreen('talk');
     run(id).catch((err) => { if (err !== CANCELLED) console.error(err); });
@@ -390,7 +454,7 @@ export function useConversation() {
 
   /** Read one result card aloud again (stops any other speech). */
   const replay = (match) => {
-    runRef.current += 1;
+    reset(); // also stops any command listening
     const id = runRef.current;
     setActiveCard(match.scheme.id);
     say(id, (L) => cardSpeech(match, results.profile, L))
@@ -398,12 +462,21 @@ export function useConversation() {
       .catch(() => {});
   };
 
-  const stopSpeaking = () => { runRef.current += 1; voice.cancelSpeech(); setStatus('idle'); setActiveCard(null); };
+  /** "Speak a command" button on the results screen. */
+  const listenCommands = () => {
+    if (!results?.matches?.length) return;
+    reset();
+    micBlockedRef.current = false;
+    const id = runRef.current;
+    commandLoop(id, results.matches, results.profile, false).catch((err) => { if (err !== CANCELLED) console.error(err); });
+  };
+
+  const stopSpeaking = () => { runRef.current += 1; voice.cancelSpeech(); voice.stopListening(true); setStatus('idle'); setActiveCard(null); };
 
   return {
     lang, setLang, screen, status, assistantText, transcript, showTextBox, notices, choices,
-    profile, showSummary, results, activeCard, llm,
-    start, goHome, micTap, submitText, choose, replay, stopSpeaking,
+    profile, showSummary, results, activeCard, llm, resultsModal, setResultsModal,
+    start, goHome, micTap, submitText, choose, replay, stopSpeaking, listenCommands,
     canRecognise: voice.canRecognise,
   };
 }

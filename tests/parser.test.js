@@ -239,3 +239,45 @@ test('Madhu Babu Pension, PM Ujjwala and PMAY-G', () => {
   assert.equal(parseField('has_lpg', 'nahi'), false);
   assert.equal(parseField('house_type', 'ଘର ନାହିଁ'), 'none');
 });
+
+test('bare ages are understood, but not amounts', () => {
+  assert.equal(p('I am a woman, 40').age, 40);
+  assert.equal(p('विधवा, 52').age, 52);
+  assert.equal(p('मैं 40 की हूँ').age, 40);
+  assert.equal(p('ମୁଁ ମହିଳା, 38').age, 38);
+  assert.equal(p('a woman, 40000 income').age, undefined);
+  assert.equal(p('woman, 5 lakh income').age, undefined);
+  assert.equal(p('a man, 2 acres land').age, undefined);
+});
+
+test('state names are shown in the chosen language', async () => {
+  const { displayValue } = await import('../shared/format.js');
+  assert.equal(displayValue('state', 'Odisha', 'hi'), 'ओडिशा');
+  assert.equal(displayValue('state', 'Odisha', 'or'), 'ଓଡ଼ିଶା');
+  assert.equal(displayValue('state', 'Goa', 'hi'), 'Goa');
+});
+
+test('every scheme has a one-line spoken summary in all languages', () => {
+  const S = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8')).schemes;
+  for (const s of S) for (const L of ['en', 'hi', 'or']) {
+    assert.ok(s.text[L].short, `${s.id} ${L} short`);
+    assert.ok(s.text[L].short.length < 60, `${s.id} ${L} short is short`);
+  }
+});
+
+test('results voice commands in three languages', async () => {
+  const { parseCommand } = await import('../shared/commands.js');
+  const S = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8')).schemes;
+  const ms = ['pm_jay', 'subhadra', 'pm_ujjwala', 'pm_kisan', 'cm_kisan'].map((id) => ({ scheme: S.find((s) => s.id === id) }));
+  assert.deepEqual(parseCommand('two', ms), { type: 'detail', index: 1 });
+  assert.deepEqual(parseCommand('दूसरा', ms), { type: 'detail', index: 1 });
+  assert.deepEqual(parseCommand('ଦ୍ୱିତୀୟ', ms), { type: 'detail', index: 1 });
+  assert.deepEqual(parseCommand('उज्ज्वला के बारे में बताओ', ms), { type: 'detail', index: 2 });
+  assert.deepEqual(parseCommand('अगला', ms), { type: 'next' });
+  assert.deepEqual(parseCommand('ପୁଣି', ms), { type: 'repeat' });
+  assert.deepEqual(parseCommand('फिर से शुरू करो', ms), { type: 'restart' });
+  assert.deepEqual(parseCommand('सारांश भेजो', ms), { type: 'summary' });
+  assert.equal(parseCommand('kisan', ms), null); // two KISAN schemes: ambiguous
+  assert.equal(parseCommand('9', ms), null);
+  assert.equal(parseCommand('what is the weather', ms), null);
+});

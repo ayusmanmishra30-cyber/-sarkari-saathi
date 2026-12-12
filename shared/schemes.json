@@ -41,6 +41,7 @@
       "text": {
         "en": {
           "name": "Central Sector Scholarship",
+          "short": "₹12,000 a year for college.",
           "benefit": "₹12,000 a year for graduation (first 3 years) and ₹20,000 a year for post-graduation",
           "documents": [
             "Class 12 marksheet",
@@ -53,6 +54,7 @@
         },
         "hi": {
           "name": "केंद्रीय क्षेत्र छात्रवृत्ति",
+          "short": "कॉलेज के लिए हर साल ₹12,000।",
           "benefit": "स्नातक के पहले 3 साल ₹12,000 प्रति वर्ष और स्नातकोत्तर में ₹20,000 प्रति वर्ष",
           "documents": [
             "12वीं की मार्कशीट",
@@ -65,6 +67,7 @@
         },
         "or": {
           "name": "କେନ୍ଦ୍ରୀୟ କ୍ଷେତ୍ର ବୃତ୍ତି",
+          "short": "କଲେଜ ପାଇଁ ବର୍ଷକୁ ₹12,000।",
           "benefit": "ସ୍ନାତକର ପ୍ରଥମ 3 ବର୍ଷ ପାଇଁ ବର୍ଷକୁ ₹12,000 ଏବଂ ସ୍ନାତକୋତ୍ତର ପାଇଁ ବର୍ଷକୁ ₹20,000",
           "documents": [
             "+2 ମାର୍କସିଟ୍",
@@ -136,6 +139,7 @@
       "text": {
         "en": {
           "name": "Post-Matric Scholarship (SC/ST)",
+          "short": "Your course fees paid, plus a monthly allowance.",
           "benefit": "Your course fees are paid, plus a monthly allowance while you study after Class 10",
           "documents": [
             "Caste certificate (SC/ST)",
@@ -149,6 +153,7 @@
         },
         "hi": {
           "name": "पोस्ट-मैट्रिक छात्रवृत्ति (एससी/एसटी)",
+          "short": "पढ़ाई की फ़ीस, और हर महीने भत्ता।",
           "benefit": "10वीं के बाद की पढ़ाई की फीस और हर महीने भत्ता",
           "documents": [
             "जाति प्रमाण पत्र (एससी/एसटी)",
@@ -162,6 +167,7 @@
         },
         "or": {
           "name": "ପୋଷ୍ଟ-ମାଟ୍ରିକ୍ ବୃତ୍ତି (SC/ST)",
+          "short": "ପାଠ ଫି, ଓ ପ୍ରତି ମାସ ଭତ୍ତା।",
           "benefit": "ଦଶମ ପରର ପଢ଼ା ପାଇଁ ଫିସ୍ ଏବଂ ପ୍ରତି ମାସ ଭତ୍ତା",
           "documents": [
             "ଜାତି ପ୍ରମାଣପତ୍ର (SC/ST)",
@@ -219,6 +225,7 @@
       "text": {
         "en": {
           "name": "Ayushman Bharat PM-JAY",
+          "short": "Free hospital treatment up to ₹5 lakh a year.",
           "benefit": "Free hospital treatment up to ₹5 lakh per family every year",
           "documents": [
             "Aadhaar card",
@@ -229,6 +236,7 @@
         },
         "hi": {
           "name": "आयुष्मान भारत पीएम-जय",
+          "short": "हर साल ₹5 लाख तक मुफ़्त अस्पताल इलाज।",
           "benefit": "हर साल परिवार को ₹5 लाख तक का मुफ़्त अस्पताल इलाज",
           "documents": [
             "आधार कार्ड",
@@ -239,6 +247,7 @@
         },
         "or": {
           "name": "ଆୟୁଷ୍ମାନ ଭାରତ PM-JAY",
+          "short": "ବର୍ଷକୁ ₹5 ଲକ୍ଷ ପର୍ଯ୍ୟନ୍ତ ମାଗଣା ଡାକ୍ତରଖାନା ଚିକିତ୍ସା।",
           "benefit": "ପ୍ରତି ବର୍ଷ ପରିବାରକୁ ₹5 ଲକ୍ଷ ପର୍ଯ୍ୟନ୍ତ ମାଗଣା ଡାକ୍ତରଖାନା ଚିକିତ୍ସା",
           "documents": [
             "ଆଧାର କାର୍ଡ",
@@ -286,6 +295,7 @@
       "text": {
         "en": {
           "name": "Old Age Pension",
+          "short": "A monthly pension in your bank account.",
           "benefit": "A monthly pension paid to your bank account (central share ₹200–₹500, your state adds more)",
           "documents": [
             "Age proof (Aadhaar or birth certificate)",
@@ -297,6 +307,7 @@
         },
         "hi": {
           "name": "वृद्धावस्था पेंशन",
+          "short": "हर महीने बैंक खाते में पेंशन।",
           "benefit": "हर महीने बैंक खाते में पेंशन (केंद्र का हिस्सा ₹200–₹500, राज्य और जोड़ता है)",
           "documents": [
             "उम्र का प्रमाण (आधार या जन्म प्रमाण पत्र)",
@@ -308,6 +319,7 @@
         },
         "or": {
           "name": "ବାର୍ଦ୍ଧକ୍ୟ ଭତ୍ତା",
+          "short": "ପ୍ରତି ମାସ ବ୍ୟାଙ୍କ ଖାତାକୁ ଭତ୍ତା।",
           "benefit": "ପ୍ରତି ମାସ ବ୍ୟାଙ୍କ ଖାତାକୁ ଭତ୍ତା (କେନ୍ଦ୍ରର ଅଂଶ ₹200–₹500, ରାଜ୍ୟ ଅଧିକ ଯୋଗ କରେ)",
           "documents": [
             "ବୟସ ପ୍ରମାଣ (ଆଧାର ବା ଜନ୍ମ ପ୍ରମାଣପତ୍ର)",
@@ -356,6 +368,7 @@
       "text": {
         "en": {
           "name": "Widow Pension",
+          "short": "A monthly pension in your bank account.",
           "benefit": "A monthly pension paid to your bank account (central share ₹300, your state adds more)",
           "documents": [
             "Husband's death certificate",
@@ -368,6 +381,7 @@
         },
         "hi": {
           "name": "विधवा पेंशन",
+          "short": "हर महीने बैंक खाते में पेंशन।",
           "benefit": "हर महीने बैंक खाते में पेंशन (केंद्र का हिस्सा ₹300, राज्य और जोड़ता है)",
           "documents": [
             "पति का मृत्यु प्रमाण पत्र",
@@ -380,6 +394,7 @@
         },
         "or": {
           "name": "ବିଧବା ଭତ୍ତା",
+          "short": "ପ୍ରତି ମାସ ବ୍ୟାଙ୍କ ଖାତାକୁ ଭତ୍ତା।",
           "benefit": "ପ୍ରତି ମାସ ବ୍ୟାଙ୍କ ଖାତାକୁ ଭତ୍ତା (କେନ୍ଦ୍ରର ଅଂଶ ₹300, ରାଜ୍ୟ ଅଧିକ ଯୋଗ କରେ)",
           "documents": [
             "ସ୍ୱାମୀଙ୍କ ମୃତ୍ୟୁ ପ୍ରମାଣପତ୍ର",
@@ -418,6 +433,7 @@
       "text": {
         "en": {
           "name": "PM-KISAN",
+          "short": "₹6,000 a year for farmers.",
           "benefit": "₹6,000 a year, paid in three instalments of ₹2,000 to your bank account",
           "documents": [
             "Land record (ROR / patta)",
@@ -428,6 +444,7 @@
         },
         "hi": {
           "name": "पीएम-किसान",
+          "short": "किसानों को हर साल ₹6,000।",
           "benefit": "हर साल ₹6,000, ₹2,000 की तीन किस्तों में बैंक खाते में",
           "documents": [
             "ज़मीन के कागज़ (खतौनी / पट्टा)",
@@ -438,6 +455,7 @@
         },
         "or": {
           "name": "PM-KISAN",
+          "short": "ଚାଷୀଙ୍କୁ ବର୍ଷକୁ ₹6,000।",
           "benefit": "ବର୍ଷକୁ ₹6,000, ₹2,000ର ତିନି କିସ୍ତିରେ ବ୍ୟାଙ୍କ ଖାତାକୁ",
           "documents": [
             "ଜମି କାଗଜ (ROR / ପଟ୍ଟା)",
@@ -513,6 +531,7 @@
       "text": {
         "en": {
           "name": "Subhadra Yojana (Odisha)",
+          "short": "₹10,000 a year for 5 years, for women.",
           "benefit": "₹10,000 a year in two instalments of ₹5,000, for 5 years (₹50,000 in total), paid to your own bank account. Not for government employees or income-tax payers.",
           "documents": [
             "Aadhaar card (linked to your bank account)",
@@ -524,6 +543,7 @@
         },
         "hi": {
           "name": "सुभद्रा योजना (ओडिशा)",
+          "short": "महिलाओं को 5 साल तक हर साल ₹10,000।",
           "benefit": "हर साल ₹10,000, ₹5,000 की दो किस्तों में, 5 साल तक (कुल ₹50,000), आपके अपने बैंक खाते में। सरकारी कर्मचारी या आयकर देने वाले पात्र नहीं।",
           "documents": [
             "आधार कार्ड (बैंक खाते से जुड़ा)",
@@ -535,6 +555,7 @@
         },
         "or": {
           "name": "ସୁଭଦ୍ରା ଯୋଜନା (ଓଡ଼ିଶା)",
+          "short": "ମହିଳାଙ୍କୁ 5 ବର୍ଷ ପର୍ଯ୍ୟନ୍ତ ବର୍ଷକୁ ₹10,000।",
           "benefit": "ବର୍ଷକୁ ₹10,000, ₹5,000 ର ଦୁଇ କିସ୍ତିରେ, 5 ବର୍ଷ ପର୍ଯ୍ୟନ୍ତ (ମୋଟ ₹50,000), ଆପଣଙ୍କ ନିଜ ବ୍ୟାଙ୍କ ଖାତାକୁ। ସରକାରୀ କର୍ମଚାରୀ ବା ଆୟକର ଦାତା ପାଇବେ ନାହିଁ।",
           "documents": [
             "ଆଧାର କାର୍ଡ (ବ୍ୟାଙ୍କ ଖାତା ସହ ଯୋଡ଼ା)",
@@ -578,6 +599,7 @@
       "text": {
         "en": {
           "name": "CM-KISAN (Odisha)",
+          "short": "₹4,000 a year extra for small farmers.",
           "benefit": "Small and marginal farmers get ₹4,000 a year in two instalments of ₹2,000, on top of PM-KISAN. Landless farming families can get ₹12,500 for goat rearing, fishing or beekeeping. Not for income-tax payers or government employees.",
           "documents": [
             "Aadhaar card",
@@ -589,6 +611,7 @@
         },
         "hi": {
           "name": "सीएम-किसान (ओडिशा)",
+          "short": "छोटे किसानों को हर साल ₹4,000 अतिरिक्त।",
           "benefit": "छोटे और सीमांत किसानों को हर साल ₹4,000, ₹2,000 की दो किस्तों में, पीएम-किसान के अलावा। भूमिहीन खेतिहर परिवारों को बकरी पालन, मछली पालन या मधुमक्खी पालन के लिए ₹12,500। आयकर देने वाले या सरकारी कर्मचारी पात्र नहीं।",
           "documents": [
             "आधार कार्ड",
@@ -600,6 +623,7 @@
         },
         "or": {
           "name": "ସିଏମ୍-କିଷାନ (ଓଡ଼ିଶା)",
+          "short": "କ୍ଷୁଦ୍ର ଚାଷୀଙ୍କୁ ବର୍ଷକୁ ଅତିରିକ୍ତ ₹4,000।",
           "benefit": "କ୍ଷୁଦ୍ର ଓ ନାମମାତ୍ର ଚାଷୀଙ୍କୁ ବର୍ଷକୁ ₹4,000, ₹2,000 ର ଦୁଇ କିସ୍ତିରେ, ପିଏମ୍-କିଷାନ ବ୍ୟତୀତ। ଭୂମିହୀନ କୃଷି ପରିବାରକୁ ଛେଳି ପାଳନ, ମାଛ ଚାଷ ବା ମହୁ ଚାଷ ପାଇଁ ₹12,500। ଆୟକର ଦାତା ବା ସରକାରୀ କର୍ମଚାରୀ ପାଇବେ ନାହିଁ।",
           "documents": [
             "ଆଧାର କାର୍ଡ",
@@ -657,6 +681,7 @@
       "text": {
         "en": {
           "name": "PM Shram Yogi Maan-dhan (pension for workers)",
+          "short": "A ₹3,000 monthly pension after age 60.",
           "benefit": "A pension of ₹3,000 a month after age 60. You pay ₹55–₹200 a month depending on your age, and the government pays the same amount. For workers earning up to ₹15,000 a month who are not in EPF, ESIC or NPS and do not pay income tax.",
           "documents": [
             "Aadhaar card",
@@ -667,6 +692,7 @@
         },
         "hi": {
           "name": "पीएम श्रम योगी मान-धन (मज़दूरों की पेंशन)",
+          "short": "60 साल के बाद हर महीने ₹3,000 पेंशन।",
           "benefit": "60 साल के बाद हर महीने ₹3,000 पेंशन। आप उम्र के हिसाब से हर महीने ₹55–₹200 जमा करते हैं, और सरकार उतना ही जोड़ती है। ₹15,000 महीने तक कमाने वाले मज़दूरों के लिए, जो EPF, ESIC या NPS में नहीं हैं और आयकर नहीं देते।",
           "documents": [
             "आधार कार्ड",
@@ -677,6 +703,7 @@
         },
         "or": {
           "name": "ପିଏମ୍ ଶ୍ରମ ଯୋଗୀ ମାନ-ଧନ (ଶ୍ରମିକ ପେନସନ)",
+          "short": "60 ବର୍ଷ ପରେ ମାସକୁ ₹3,000 ପେନସନ।",
           "benefit": "60 ବର୍ଷ ପରେ ମାସକୁ ₹3,000 ପେନସନ। ଆପଣ ବୟସ ଅନୁସାରେ ମାସକୁ ₹55–₹200 ଜମା କରନ୍ତି, ସରକାର ସେତିକି ଯୋଗ କରନ୍ତି। ମାସକୁ ₹15,000 ପର୍ଯ୍ୟନ୍ତ ରୋଜଗାର କରୁଥିବା ଶ୍ରମିକଙ୍କ ପାଇଁ, ଯେଉଁମାନେ EPF, ESIC ବା NPS ରେ ନାହାନ୍ତି ଓ ଆୟକର ଦିଅନ୍ତି ନାହିଁ।",
           "documents": [
             "ଆଧାର କାର୍ଡ",
@@ -745,6 +772,7 @@
       "text": {
         "en": {
           "name": "Madhu Babu Pension Yojana (Odisha)",
+          "short": "A ₹1,000 monthly pension.",
           "benefit": "₹1,000 a month (₹3,500 from age 80), paid on the 15th of each month. For people aged 60+ whose family members each earn under ₹60,000 a year, and for widows of any age. Not if anyone in the family pays income tax or is a government servant, or if you already get another government pension.",
           "documents": [
             "Aadhaar card",
@@ -758,6 +786,7 @@
         },
         "hi": {
           "name": "मधु बाबू पेंशन योजना (ओडिशा)",
+          "short": "हर महीने ₹1,000 पेंशन।",
           "benefit": "हर महीने ₹1,000 (80 साल से ₹3,500), हर महीने की 15 तारीख को। 60+ उम्र वालों के लिए जिनके परिवार में किसी की भी आय ₹60,000 सालाना से ज़्यादा नहीं, और किसी भी उम्र की विधवाओं के लिए। परिवार में कोई आयकर देता हो या सरकारी कर्मचारी हो, या आपको पहले से कोई सरकारी पेंशन मिलती हो, तो पात्र नहीं।",
           "documents": [
             "आधार कार्ड",
@@ -771,6 +800,7 @@
         },
         "or": {
           "name": "ମଧୁବାବୁ ପେନସନ ଯୋଜନା (ଓଡ଼ିଶା)",
+          "short": "ମାସକୁ ₹1,000 ଭତ୍ତା।",
           "benefit": "ମାସକୁ ₹1,000 (80 ବର୍ଷରୁ ₹3,500), ପ୍ରତି ମାସ 15 ତାରିଖରେ। 60+ ବୟସ ଯାହାଙ୍କ ପରିବାରରେ କାହାର ଆୟ ବର୍ଷକୁ ₹60,000 ରୁ ଅଧିକ ନୁହେଁ, ଓ ଯେକୌଣସି ବୟସର ବିଧବାଙ୍କ ପାଇଁ। ପରିବାରରେ କେହି ଆୟକର ଦେଉଥିଲେ ବା ସରକାରୀ କର୍ମଚାରୀ ଥିଲେ, କିମ୍ବା ଆପଣ ଆଗରୁ ଅନ୍ୟ ସରକାରୀ ପେନସନ ପାଉଥିଲେ ପାଇବେ ନାହିଁ।",
           "documents": [
             "ଆଧାର କାର୍ଡ",
@@ -850,6 +880,7 @@
       "text": {
         "en": {
           "name": "PM Ujjwala Yojana (free gas connection)",
+          "short": "A free cooking gas connection.",
           "benefit": "A free LPG gas connection in the name of an adult woman of a poor household. Only if no one in the family already has an LPG connection.",
           "documents": [
             "Aadhaar card of the woman",
@@ -861,6 +892,7 @@
         },
         "hi": {
           "name": "पीएम उज्ज्वला योजना (मुफ़्त गैस कनेक्शन)",
+          "short": "मुफ़्त रसोई गैस कनेक्शन।",
           "benefit": "गरीब परिवार की वयस्क महिला के नाम पर मुफ़्त एलपीजी गैस कनेक्शन। तभी, जब परिवार में किसी के पास पहले से एलपीजी कनेक्शन न हो।",
           "documents": [
             "महिला का आधार कार्ड",
@@ -872,6 +904,7 @@
         },
         "or": {
           "name": "ପିଏମ୍ ଉଜ୍ଜ୍ୱଳା ଯୋଜନା (ମାଗଣା ଗ୍ୟାସ କନେକ୍ସନ)",
+          "short": "ମାଗଣା ରୋଷେଇ ଗ୍ୟାସ କନେକ୍ସନ।",
           "benefit": "ଗରିବ ପରିବାରର ବୟସ୍କା ମହିଳାଙ୍କ ନାମରେ ମାଗଣା LPG ଗ୍ୟାସ କନେକ୍ସନ। କେବଳ ଯଦି ପରିବାରରେ କାହାର ଆଗରୁ LPG କନେକ୍ସନ ନାହିଁ।",
           "documents": [
             "ମହିଳାଙ୍କ ଆଧାର କାର୍ଡ",
@@ -917,6 +950,7 @@
       "text": {
         "en": {
           "name": "PM Awas Yojana – Gramin (village housing)",
+          "short": "₹1.2 lakh to build a pucca house.",
           "benefit": "Help to build a pucca house in a village: ₹1.2 lakh (₹1.3 lakh in hilly and difficult areas), paid to your bank account in instalments. Not if any family member earns over ₹15,000 a month, pays income tax or is a government employee.",
           "documents": [
             "Aadhaar card",
@@ -928,6 +962,7 @@
         },
         "hi": {
           "name": "पीएम आवास योजना – ग्रामीण (गाँव में घर)",
+          "short": "पक्का घर बनाने के लिए ₹1.2 लाख।",
           "benefit": "गाँव में पक्का घर बनाने के लिए ₹1.2 लाख (पहाड़ी और कठिन इलाकों में ₹1.3 लाख), किस्तों में बैंक खाते में। परिवार में कोई ₹15,000 महीने से ज़्यादा कमाता हो, आयकर देता हो या सरकारी कर्मचारी हो, तो पात्र नहीं।",
           "documents": [
             "आधार कार्ड",
@@ -939,6 +974,7 @@
         },
         "or": {
           "name": "ପିଏମ୍ ଆବାସ ଯୋଜନା – ଗ୍ରାମୀଣ (ଗାଁରେ ଘର)",
+          "short": "ପକ୍କା ଘର ତିଆରି ପାଇଁ ₹1.2 ଲକ୍ଷ।",
           "benefit": "ଗାଁରେ ପକ୍କା ଘର ତିଆରି ପାଇଁ ₹1.2 ଲକ୍ଷ (ପାହାଡ଼ିଆ ଓ ଦୁର୍ଗମ ଅଞ୍ଚଳରେ ₹1.3 ଲକ୍ଷ), କିସ୍ତିରେ ବ୍ୟାଙ୍କ ଖାତାକୁ। ପରିବାରରେ କେହି ମାସକୁ ₹15,000 ରୁ ଅଧିକ ରୋଜଗାର କରୁଥିଲେ, ଆୟକର ଦେଉଥିଲେ ବା ସରକାରୀ କର୍ମଚାରୀ ଥିଲେ ପାଇବେ ନାହିଁ।",
           "documents": [
             "ଆଧାର କାର୍ଡ",

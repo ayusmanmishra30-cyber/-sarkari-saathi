@@ -66,6 +66,8 @@ function sanitize(raw) {
       if (typeof v === 'boolean') out[f] = v;
     } else if (ENUMS[f]) {
       if (ENUMS[f].includes(v)) out[f] = v;
+    } else if (f === 'state' && typeof v === 'string') {
+      out[f] = parseText(v).profile.state || v.slice(0, 60);
     } else if (typeof v === 'string') {
       out[f] = v.slice(0, 60);
     }

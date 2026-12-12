@@ -25,6 +25,7 @@ export function displayValue(field, value, lang) {
   if (field === 'class12_percentage') return `${value}%`;
   if (BOOLEAN_FIELDS.includes(field)) return t(lang, `values.boolean.${value}`);
   if (ENUMS[field]) return t(lang, `values.${field}.${value}`);
+  if (field === 'state') { const name = t(lang, `values.state.${value}`); return name.startsWith('values.') ? String(value) : name; }
   return String(value);
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleHelp, Check } from 'lucide-react';
+import { CircleHelp, Check, ChevronDown } from 'lucide-react';
 import { LANGUAGES, LANGUAGE_ORDER, t } from '../../shared/languages.js';
 import MicButton from './MicButton.jsx';
 import Modal from './Modal.jsx';
@@ -50,16 +50,20 @@ export default function Home({ lang, setLang, onStart }) {
 
       {showExamples && (
         <Modal title={tx('ui.examplesTitle')} onClose={() => setShowExamples(false)} closeLabel={tx('ui.close')}>
-          <ul className="flex flex-col gap-4">
+          {/* One row per situation; tap to see an example sentence, so the list stays short on a phone. */}
+          <ul className="flex flex-col gap-2">
             {Object.keys(LANGUAGES[lang].examples).map((key) => {
               const Icon = SITUATION_ICONS[key];
               return (
-                <li key={key} className="rounded-2xl border border-slate-200 p-4">
-                  <div className="mb-1 flex items-center gap-3 font-semibold text-brand">
-                    <Icon size={26} aria-hidden />
-                    {t(lang, `situations.${key}`)}
-                  </div>
-                  <p className="text-slate-800">“{t(lang, `examples.${key}`)}”</p>
+                <li key={key}>
+                  <details className="group rounded-2xl border border-slate-200 open:border-brand open:bg-brand-light/40">
+                    <summary className="flex min-h-tap cursor-pointer list-none items-center gap-3 px-4 font-semibold text-brand [&::-webkit-details-marker]:hidden">
+                      <Icon size={26} className="shrink-0" aria-hidden />
+                      <span className="flex-1">{t(lang, `situations.${key}`)}</span>
+                      <ChevronDown size={24} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <p className="px-4 pb-4 text-slate-800">“{t(lang, `examples.${key}`)}”</p>
+                  </details>
                 </li>
               );
             })}

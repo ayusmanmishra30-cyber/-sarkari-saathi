@@ -284,6 +284,11 @@ function findIncome(s) {
   return Math.round(toYearly(best.value, s.slice(Math.max(0, best.index - 30), best.index + best.len + 30)));
 }
 
+// A number straight after a word for a person ("woman, 40"), unless a money/land/time unit follows.
+const PERSON_AGE_RE = new RegExp('(?<![\\p{L}\\p{M}])(?:woman|man|lady|female|male|widow|mahila|aurat|purush|vidhwa|bidhaba'
+  + '|महिला|पुरुष|औरत|आदमी|विधवा|ମହିଳା|ପୁରୁଷ|ବିଧବା)[\\s,]+(?:aged\\s+|age\\s+)?(\\d{1,3})(?!\\d)'
+  + '(?!\\s*(?:%|percent|lakh|lac|hazar|hajar|thousand|rupees?|rs|₹|acres?|ekad|month|mahina|लाख|हजार|हज़ार|रुपये|रुपए|एकड़|महीने|ଲକ୍ଷ|ହଜାର|ଟଙ୍କା|ଏକର))', 'u');
+
 function findAge(s) {
   for (const m of s.matchAll(YEARS_RE)) {
     const n = Number(m[1]);
@@ -302,6 +307,12 @@ function findAge(s) {
   // "I am 67" / "main 67 ka hoon"
   const iam = s.match(/(?:i am|i'm|im|main|mai|मैं|ମୁଁ|mu)\s+(\d{2})(?!\d)(?!\s*(?:%|percent|lakh|hazar|thousand))/u);
   if (iam) return Number(iam[1]);
+  // "a woman, 40" / "विधवा, 52": a number right after a person word, with no unit after it
+  const person = s.match(PERSON_AGE_RE);
+  if (person && Number(person[1]) >= 1 && Number(person[1]) <= 110) return Number(person[1]);
+  // "40 ki hoon" / "40 का हूँ"
+  const kaHoon = s.match(/(?<!\d)(\d{1,3})\s*(?:saal\s*|साल\s*)?(?:ka|ki|का|की)\s*(?:hoon|hun|hu|हूँ|हूं|हू)(?![\p{L}\p{M}])/u);
+  if (kaHoon && Number(kaHoon[1]) >= 1 && Number(kaHoon[1]) <= 110) return Number(kaHoon[1]);
   return null;
 }
 
