@@ -1,6 +1,6 @@
-import { BellRing, CheckCircle2, ExternalLink, FileText, MapPin, MessageSquareText, Mic, Repeat, RotateCcw, SkipForward, Square, Volume2 } from 'lucide-react';
+import { BellRing, CalendarClock, CheckCircle2, ExternalLink, FileText, MapPin, MessageSquareText, Mic, Repeat, RotateCcw, SkipForward, Square, Volume2 } from 'lucide-react';
 import { t } from '../../shared/languages.js';
-import { reasonLines } from '../../shared/format.js';
+import { fixLine, reasonLines } from '../../shared/format.js';
 import { schemeText } from '../useConversation.js';
 import Modal from './Modal.jsx';
 import { SCHEME_ICONS, SITUATION_ICONS } from './icons.js';
@@ -67,6 +67,38 @@ function SchemeCard({ match, number, profile, lang, active, onReplay, onStop }) 
   );
 }
 
+/** A scheme the person is one changeable step away from (age soon, or a card to get). */
+function AlmostCard({ item, lang, active }) {
+  const txt = schemeText(item.scheme, lang);
+  const Icon = SCHEME_ICONS[item.scheme.icon];
+  const FixIcon = item.fix.type === 'age' ? CalendarClock : FileText;
+  return (
+    <li className={`rounded-2xl border-2 border-dashed p-4 transition-colors ${active ? 'border-brand bg-brand-light/60' : 'border-amber-400 bg-amber-50'}`}>
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand"><Icon size={28} aria-hidden /></span>
+        <h3 className="text-xl font-bold text-brand">{txt.name}</h3>
+      </div>
+      <p className="mt-2 text-slate-700">{txt.short || txt.benefit}</p>
+      <p className="mt-2 flex items-start gap-2 font-semibold text-slate-900">
+        <FixIcon size={24} className="mt-0.5 shrink-0 text-amber-700" aria-hidden /> <span>{fixLine(item.fix, lang)}</span>
+      </p>
+    </li>
+  );
+}
+
+function AlmostSection({ almost, lang, activeCard }) {
+  if (!almost?.length) return null;
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-2xl font-bold text-brand">{t(lang, 'almost.title')}</h2>
+      <p className="text-slate-700">{t(lang, 'almost.body')}</p>
+      <ul className="flex flex-col gap-3">
+        {almost.map((n) => <AlmostCard key={n.scheme.id} item={n} lang={lang} active={activeCard === `almost:${n.scheme.id}`} />)}
+      </ul>
+    </section>
+  );
+}
+
 function PreviewBubble({ children }) {
   return <div className="whitespace-pre-line rounded-2xl rounded-tl-sm bg-green-50 p-4 text-lg text-slate-900 shadow-inner">{children}</div>;
 }
@@ -82,6 +114,7 @@ export default function Results({ c }) {
     return (
       <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-5 pb-10 pt-6">
         <h1 className="text-3xl font-bold text-brand">{t(lang, 'ui.noMatchTitle')}</h1>
+        <AlmostSection almost={results?.almost} lang={lang} activeCard={c.activeCard} />
         <p className="text-xl">{t(lang, 'ui.noMatchBody')}</p>
         <ul className="flex flex-col gap-3">
           {Object.keys(t(lang, 'situations')).map((key) => {
@@ -105,6 +138,9 @@ export default function Results({ c }) {
       const txt = schemeText(m.scheme, lang);
       return `${i + 1}. ${txt.name}: ${txt.benefit}\n   ${t(lang, 'ui.documents')}: ${txt.documents.join(', ')}\n   ${t(lang, 'ui.whereApply')}: ${txt.where}`;
     }),
+    ...(results.almost?.length
+      ? [`${t(lang, 'almost.title')}:\n${results.almost.map((n) => `• ${schemeText(n.scheme, lang).name}: ${fixLine(n.fix, lang)}`).join('\n')}`]
+      : []),
     t(lang, 'ui.latestDetails'),
   ].join('\n\n');
 
@@ -147,6 +183,8 @@ export default function Results({ c }) {
           onStop={c.stopSpeaking}
         />
       ))}
+
+      <AlmostSection almost={results.almost} lang={lang} activeCard={c.activeCard} />
 
       <section className="rounded-3xl border-2 border-slate-200 p-5">
         <h2 className="mb-3 text-2xl font-bold text-brand">{t(lang, 'ui.nextSteps')}</h2>

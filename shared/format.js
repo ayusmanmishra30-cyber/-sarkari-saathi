@@ -63,3 +63,10 @@ export function reasonLines(match, profile, lang) {
     return t(lang, `reasons.${id}`, params);
   });
 }
+
+/** "From age 60, in 5 years" / "If your family gets a BPL card or a ration card". */
+export function fixLine(fix, lang) {
+  if (fix.type === 'age') return t(lang, fix.years === 1 ? 'almost.ageOne' : 'almost.age', { at: fix.at, years: fix.years });
+  const docs = fix.fields.map((x) => t(lang, `almost.docs.${x}`)).join(` ${t(lang, 'almost.or')} `);
+  return t(lang, 'almost.get', { docs });
+}

@@ -131,7 +131,7 @@ export function parseNumberLoose(text) {
 const KW = {
   female: words(['लेडी', 'फीमेल', 'गर्ल', 'ଲେଡି', 'ଫିମେଲ', 'woman', 'women', 'female', 'lady', 'girl', 'daughter', 'mahila', 'aurat', 'beti', 'ladki', 'jhia', 'jhiya', 'stri',
     'chhatri', 'महिला', 'औरत', 'बेटी', 'लड़की', 'लडकी', 'स्त्री', 'छात्रा', 'ମହିଳା', 'ଝିଅ', 'ସ୍ତ୍ରୀ', 'ଛାତ୍ରୀ']),
-  male: words(['man', 'men', 'male', 'boy', 'son', 'purush', 'ladka', 'beta', 'pua', 'पुरुष', 'लड़का', 'लडका', 'बेटा', 'ପୁରୁଷ', 'ପୁଅ']),
+  male: words(['man', 'men', 'male', 'boy', 'son', 'purush', 'ladka', 'beta', 'pua', 'पुरुष', 'लड़का', 'लडका', 'बेटा', 'ପୁରୁଷ', 'ପୁଅ', 'aadmi', 'admi', 'mard', 'आदमी', 'मर्द', 'मैन', 'ମରଦ']),
   widow: words(['विडो', 'विधवा महिला', 'ୱିଡୋ', 'ଉଇଡୋ', 'ବିଧବା ମହିଳା', 'widow', 'widowed', 'vidhwa', 'vidhva', 'vidhava', 'bidhaba', 'bidhava', 'bidhwa', 'bidhoba', 'विधवा', 'ବିଧବା',
     'husband died', 'husband passed away', 'husband is no more', 'husband expired', 'pati ki maut', 'pati nahi rahe', 'pati guzar', 'swami mari',
     'पति की मृत्यु', 'पति नहीं रहे', 'पति गुजर', 'ସ୍ୱାମୀ ମରି', 'ସ୍ୱାମୀ ନାହାନ୍ତି', 'ସ୍ବାମୀ ମରି'], { prefix: true }),

@@ -76,3 +76,55 @@ export function nextMissingField(schemes, profile, hints = [], alreadyAsked = []
   candidates.sort((a, b) => b.score - a.score || a.order - b.order);
   return candidates[0]?.field ?? null;
 }
+
+// ---- "Almost eligible" ------------------------------------------------------
+// A scheme is a near miss when every rule but one already holds, and that one can
+// change: the person will reach the minimum age soon, or the family can get a BPL
+// or ration card. Income, state, gender and the like are never offered as "fixes".
+
+const OBTAINABLE = ['bpl', 'has_ration_card'];
+const MAX_YEARS_AHEAD = 10;
+
+/** For a rule that evaluates false: { type: 'age', at, years } | { type: 'get', fields } | null. */
+function fixFor(rule, profile, hints) {
+  if (rule.all) {
+    const results = rule.all.map((r) => evalRule(r, profile, hints));
+    const failed = rule.all.filter((_, i) => results[i].ok === false);
+    if (failed.length !== 1 || results.some((r) => r.ok === null)) return null;
+    return fixFor(failed[0], profile, hints);
+  }
+  if (rule.any) {
+    const fixes = rule.any.map((r) => fixFor(r, profile, hints)).filter(Boolean);
+    // Getting a card is quicker than waiting years, so offer that first.
+    const fields = [...new Set(fixes.filter((f) => f.type === 'get').flatMap((f) => f.fields))];
+    if (fields.length) return { type: 'get', fields };
+    return fixes.filter((f) => f.type === 'age').sort((a, b) => a.years - b.years)[0] || null;
+  }
+  if (rule.field === 'age' && profile.age != null) {
+    const min = rule.op === 'gte' ? rule.value : rule.op === 'between' ? rule.value[0] : null;
+    const years = min != null ? min - profile.age : 0;
+    return years > 0 && years <= MAX_YEARS_AHEAD ? { type: 'age', at: min, years } : null;
+  }
+  if (OBTAINABLE.includes(rule.field) && rule.op === 'eq' && rule.value === true && profile[rule.field] === false) {
+    return { type: 'get', fields: [rule.field] };
+  }
+  return null;
+}
+
+/**
+ * Schemes the person is one changeable step away from:
+ * [{ scheme, fix, reasons }], at most `limit`, card fixes first, then soonest age.
+ */
+export function nearMisses(schemes, profile, hints = [], limit = 3) {
+  const out = [];
+  for (const scheme of schemes) {
+    if ((scheme.skipIf || []).some((r) => evalRule(r, profile, hints).ok === true)) continue;
+    const results = scheme.rules.map((r) => evalRule(r, profile, hints));
+    const failed = results.map((r, i) => (r.ok === false ? i : -1)).filter((i) => i >= 0);
+    if (failed.length !== 1 || results.some((r) => r.ok === null)) continue;
+    const fix = fixFor(scheme.rules[failed[0]], profile, hints);
+    if (fix) out.push({ scheme, fix, reasons: results.flatMap((r) => r.reasons) });
+  }
+  const rank = (n) => (n.fix.type === 'get' ? 0 : n.fix.years);
+  return out.sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+}

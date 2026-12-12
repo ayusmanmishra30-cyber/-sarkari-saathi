@@ -92,13 +92,16 @@ Set them in a `.env` file next to `docker-compose.yml` (see `.env.example`) or i
 | `/api/extract` (LLM with strict JSON schema, or rules) | `server/extract.js` |
 | Rule-based parser (Odia/Hindi/English, number words) | `shared/parser.js` |
 | Scheme data and eligibility rules | `shared/schemes.json`, `shared/match.js` |
+| "Almost eligible" (one rule away: minimum age within 10 years, or a BPL/ration card to get) | `nearMisses` in `shared/match.js` |
+| Voice commands on results (number or name, next, repeat, summary, reminder, start over, stop) | `shared/commands.js` |
 | **All UI text and spoken lines** | `shared/languages.js` |
 
 Error handling:
 - After 6 seconds of silence the app asks again. After two silent attempts it offers typing.
 - Numbers given in follow-up answers are read back for confirmation.
 - Requests unrelated to schemes get "I only help with government schemes".
-- If nothing matches, the app lists the situations the prototype covers.
+- Schemes the person is one changeable step away from are shown and spoken as "Almost eligible" ("Old Age Pension: you can apply from age 60, in 5 years"). Income, state or gender are never offered as fixes, and unknown answers are not guessed.
+- If nothing matches, the app says which schemes are close (if any) and lists the situations the prototype covers.
 
 ### Adding a language
 

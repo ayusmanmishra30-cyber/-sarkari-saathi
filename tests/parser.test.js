@@ -302,3 +302,38 @@ test('"farmland" alone does not make someone a farmer', () => {
   assert.equal(parseText('मैं किसान हूँ, खेती की ज़मीन है').profile.occupation, 'farmer');
   assert.equal(parseText('main kheti karta hoon, 2 acre zameen').profile.occupation, 'farmer');
 });
+
+test('"almost eligible": one changeable rule away (age soon, or a card to get)', async () => {
+  const { nearMisses } = await import('../shared/match.js');
+  const { fixLine } = await import('../shared/format.js');
+  const S = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8')).schemes;
+  const ids = (p) => nearMisses(S, p).map((n) => n.scheme.id);
+
+  // Age: Old Age Pension at 60; Madhu Babu (age 60 + income, or widow) too once marital status is known.
+  const man55 = { age: 55, gender: 'male', state: 'Odisha', bpl: true, annual_income: 40000, marital_status: 'married' };
+  const [first] = nearMisses(S, man55);
+  assert.deepEqual(first.fix, { type: 'age', at: 60, years: 5 });
+  assert.ok(ids(man55).includes('old_age_pension') && ids(man55).includes('madhu_babu_pension'));
+  assert.ok(!ids({ ...man55, marital_status: undefined }).includes('madhu_babu_pension')); // could be a widow: not guessed
+  assert.equal(fixLine(first.fix, 'en'), 'You can apply from age 60, in 5 years.');
+  assert.match(fixLine(first.fix, 'hi'), /60 साल की उम्र से/);
+
+  // A card to get: listed before waiting for an age.
+  const woman65 = { age: 65, gender: 'female', bpl: false, has_ration_card: false, annual_income: 50000, state: 'Bihar' };
+  assert.deepEqual(ids(woman65), ['pm_jay', 'old_age_pension']);
+  assert.match(fixLine(nearMisses(S, woman65)[0].fix, 'en'), /ration card or a BPL card/);
+
+  // Within 10 years only; never for income, state or gender; unknowns are not guessed.
+  assert.deepEqual(ids({ age: 45, gender: 'male', bpl: true }), []);
+  assert.deepEqual(ids({ age: 30, gender: 'male', annual_income: 900000, bpl: false, state: 'Odisha', house_type: 'pucca' }).filter((x) => x !== 'pm_jay'), []);
+  assert.deepEqual(ids({ age: 35, gender: 'female', marital_status: 'widow' }), []); // BPL unknown
+  assert.deepEqual(ids({ age: 19, gender: 'female', state: 'Odisha', annual_income: 100000 }), ['subhadra']);
+  // Homemakers are not offered scholarships even when "almost" there.
+  assert.ok(!ids({ age: 20, occupation: 'homemaker', student_level: 'college', annual_income: 100000, class12_percentage: 70 }).includes('central_sector_scholarship'));
+});
+
+test('"आदमी" / "mard" / "ମରଦ" mean male', () => {
+  assert.equal(parseText('मैं 55 साल का आदमी हूँ').profile.gender, 'male');
+  assert.equal(parseText('main ek mard hoon').profile.gender, 'male');
+  assert.equal(parseText('ମୁଁ ଜଣେ ମରଦ').profile.gender, 'male');
+});

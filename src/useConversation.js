@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LANGUAGES, t } from '../shared/languages.js';
 import { isEcho, isLatinOnly, parseField, parseNumberLoose, parseText, parseYesNo, ENUMS, BOOLEAN_FIELDS, NUMBER_FIELDS } from '../shared/parser.js';
-import { matchSchemes, nextMissingField } from '../shared/match.js';
-import { reasonLines, spokenSummary, spokenValue } from '../shared/format.js';
+import { matchSchemes, nearMisses, nextMissingField } from '../shared/match.js';
+import { fixLine, reasonLines, spokenSummary, spokenValue } from '../shared/format.js';
 import schemeData from '../shared/schemes.json';
 import * as voice from './lib/voice.js';
 import { odiaToDevanagari } from '../shared/transliterate.js';
@@ -266,21 +266,40 @@ export function useConversation() {
 
   const showResults = async (id, ctx) => {
     const matches = matchSchemes(SCHEMES, ctx.profile, ctx.hints);
+    const almost = nearMisses(SCHEMES, ctx.profile, ctx.hints);
     setProfile({ ...ctx.profile });
-    setResults({ matches, profile: { ...ctx.profile } });
+    setResults({ matches, almost, profile: { ...ctx.profile } });
     setScreen('results');
     setChoices(null);
     setTranscript(''); // the last answer belongs to the conversation, not the command panel
     if (!matches.length) {
-      await say(id, (L) => t(L, 'say.noMatch', {
-        situations: Object.values(t(L, 'situations')).join(', '),
-      }));
+      if (almost.length) {
+        await say(id, (L) => t(L, 'almost.noneYet'));
+        await readAlmost(id, almost);
+      } else {
+        await say(id, (L) => t(L, 'say.noMatch', {
+          situations: Object.values(t(L, 'situations')).join(', '),
+        }));
+      }
       return;
     }
     await say(id, (L) => (matches.length === 1 ? t(L, 'say.resultsIntroOne') : t(L, 'say.resultsIntro', { n: matches.length })));
     currentCardRef.current = -1;
     await readShortList(id, matches);
+    if (almost.length) {
+      await say(id, (L) => t(L, 'almost.intro'));
+      await readAlmost(id, almost);
+    }
     await commandLoop(id, matches, ctx.profile, true);
+  };
+
+  /** "Old Age Pension. You can apply from age 60, in 5 years." for each near miss. */
+  const readAlmost = async (id, almost) => {
+    for (const n of almost) {
+      setActiveCard(`almost:${n.scheme.id}`);
+      await say(id, (L) => t(L, 'almost.spoken', { name: schemeText(n.scheme, L).name, fix: fixLine(n.fix, L) }));
+    }
+    setActiveCard(null);
   };
 
   const readShortList = async (id, matches) => {
