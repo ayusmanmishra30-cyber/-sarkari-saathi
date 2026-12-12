@@ -281,3 +281,24 @@ test('results voice commands in three languages', async () => {
   assert.equal(parseCommand('9', ms), null);
   assert.equal(parseCommand('what is the weather', ms), null);
 });
+
+test('voice commands: English words as Chrome writes them in Hindi or Odia letters', async () => {
+  const { parseCommand } = await import('../shared/commands.js');
+  const ms = [1, 2, 3].map((i) => ({ scheme: { text: { en: { name: `Scheme ${i}` } } } }));
+  for (const w of ['नेक्स्ट', 'ନେକ୍ସଟ', 'next please']) assert.deepEqual(parseCommand(w, ms), { type: 'next' }, w);
+  for (const w of ['रिपीट करो', 'ରିପିଟ୍', 'एक बार और']) assert.deepEqual(parseCommand(w, ms), { type: 'repeat' }, w);
+  for (const w of ['समरी भेजो', 'व्हाट्सएप पर भेजो', 'ସମାରୀ']) assert.deepEqual(parseCommand(w, ms), { type: 'summary' }, w);
+  for (const w of ['स्टॉप', 'ଷ୍ଟପ୍']) assert.deepEqual(parseCommand(w, ms), { type: 'stop' }, w);
+  for (const w of ['रीस्टार्ट', 'ରିଷ୍ଟାର୍ଟ']) assert.deepEqual(parseCommand(w, ms), { type: 'restart' }, w);
+  for (const w of ['सेकंड', 'टू', 'ଦୁଇଟି', 'ସେକେଣ୍ଡ']) assert.deepEqual(parseCommand(w, ms), { type: 'detail', index: 1 }, w);
+  assert.deepEqual(parseCommand('थर्ड वाली', ms), { type: 'detail', index: 2 });
+  assert.equal(parseCommand('जीवन', ms), null); // "वन" (one) only as a whole word
+});
+
+test('"farmland" alone does not make someone a farmer', () => {
+  assert.deepEqual(parseText('गृहिणी हूँ, खेती की ज़मीन नहीं है').profile, { owns_land: false, occupation: 'homemaker' });
+  assert.equal(parseText('ମୋର ଚାଷ ଜମି ନାହିଁ').profile.occupation, undefined);
+  assert.equal(parseText('kheti ki zameen nahi hai').profile.occupation, undefined);
+  assert.equal(parseText('मैं किसान हूँ, खेती की ज़मीन है').profile.occupation, 'farmer');
+  assert.equal(parseText('main kheti karta hoon, 2 acre zameen').profile.occupation, 'farmer');
+});

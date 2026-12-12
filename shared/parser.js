@@ -338,6 +338,13 @@ function findPercentage(s) {
  * Extract a partial profile from free speech/text.
  * Returns { profile, hints, inScope }. `profile` contains only the fields found.
  */
+// "Farmland" ("खेती की ज़मीन", "kheti ki zameen", "ଚାଷ ଜମି") talks about land, not about
+// working as a farmer: "गृहिणी हूँ, खेती की ज़मीन नहीं है" is a homemaker without land.
+const FARMLAND_PHRASE = new RegExp(
+  '(?<![\\p{L}\\p{M}])(?:खेती|कृषि|kheti|krishi|ଚାଷ|କୃଷି|चास)\\s*(?:की|के|का|ki|ke|ka|ର|ରେ)?\\s*(?:ज़मीन|जमीन|भूमि|zameen|zamin|jamin|jameen|ଜମି|ଜମିନ)'.normalize('NFC'),
+  'gu',
+);
+
 export function parseText(text) {
   const s = numberWordsToDigits(normalize(text));
   const p = {};
@@ -396,7 +403,7 @@ export function parseText(text) {
   else if (c1112 && !passedAfter(s, c1112)) p.student_level = 'class11_12';
   else if (school && !passedAfter(s, school)) p.student_level = 'school';
   if ((student && !student.negated) || p.student_level) p.occupation = 'student';
-  else if (has(s, KW.farmer)) p.occupation = 'farmer';
+  else if (has(s.replace(FARMLAND_PHRASE, ' '), KW.farmer)) p.occupation = 'farmer';
   else if (has(s, KW.labourer)) p.occupation = 'labourer';
   else if (has(s, KW.homemaker)) p.occupation = 'homemaker';
   else if (has(s, KW.unemployed)) p.occupation = 'unemployed';

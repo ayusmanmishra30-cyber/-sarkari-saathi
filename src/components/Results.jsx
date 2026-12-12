@@ -1,9 +1,16 @@
-import { BellRing, CheckCircle2, ExternalLink, FileText, MapPin, MessageSquareText, Mic, Square, Volume2 } from 'lucide-react';
+import { BellRing, CheckCircle2, ExternalLink, FileText, MapPin, MessageSquareText, Mic, Repeat, RotateCcw, SkipForward, Square, Volume2 } from 'lucide-react';
 import { t } from '../../shared/languages.js';
 import { reasonLines } from '../../shared/format.js';
 import { schemeText } from '../useConversation.js';
 import Modal from './Modal.jsx';
 import { SCHEME_ICONS, SITUATION_ICONS } from './icons.js';
+
+const COMMAND_CHIPS = [
+  { type: 'next', Icon: SkipForward },
+  { type: 'repeat', Icon: Repeat },
+  { type: 'summary', Icon: MessageSquareText },
+  { type: 'restart', Icon: RotateCcw },
+];
 
 function SchemeCard({ match, number, profile, lang, active, onReplay, onStop }) {
   const txt = schemeText(match.scheme, lang);
@@ -107,16 +114,26 @@ export default function Results({ c }) {
         {matches.length === 1 ? t(lang, 'ui.resultsTitleOne') : t(lang, 'ui.resultsTitle', { n: matches.length })}
       </h1>
 
-      {c.canRecognise && (
-        <section className="flex flex-col gap-2 rounded-3xl border-2 border-brand/30 bg-brand-light/40 p-4">
-          <button type="button" className={c.status === 'listening' ? 'btn-outline' : 'btn-primary'} onClick={c.status === 'listening' ? c.stopSpeaking : c.listenCommands}>
-            {c.status === 'listening' ? <Square size={26} aria-hidden /> : <Mic size={26} aria-hidden />}
-            {c.status === 'listening' ? t(lang, 'ui.listening') : t(lang, 'ui.speakCommand')}
-          </button>
-          <p className="text-slate-700">{t(lang, 'ui.commandHint')}</p>
-          {c.transcript && <p className="text-xl font-semibold text-slate-900" aria-live="polite">“{c.transcript}”</p>}
-        </section>
-      )}
+      <section className="flex flex-col gap-3 rounded-3xl border-2 border-brand/30 bg-brand-light/40 p-4" aria-label={t(lang, 'ui.speakCommand')}>
+        {c.canRecognise && (
+          <>
+            <button type="button" className={c.status === 'listening' ? 'btn-outline animate-pulse' : 'btn-primary'} onClick={c.status === 'listening' ? c.stopSpeaking : () => c.listenCommands()}>
+              {c.status === 'listening' ? <Square size={26} aria-hidden /> : <Mic size={26} aria-hidden />}
+              {c.status === 'listening' ? t(lang, 'ui.listening') : t(lang, 'ui.speakCommand')}
+            </button>
+            <p className="text-slate-700">{t(lang, 'ui.commandHint')}</p>
+            {c.transcript && <p className="text-xl font-semibold text-slate-900" aria-live="polite">“{c.transcript}”</p>}
+          </>
+        )}
+        {/* The same commands by tap: what you can say, shown as buttons. */}
+        <div className="grid grid-cols-2 gap-2">
+          {COMMAND_CHIPS.map(({ type, Icon }) => (
+            <button key={type} type="button" className="btn-outline px-3" onClick={() => c.listenCommands(type)}>
+              <Icon size={24} aria-hidden /> {t(lang, `ui.commandChips.${type}`)}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {matches.map((m, i) => (
         <SchemeCard

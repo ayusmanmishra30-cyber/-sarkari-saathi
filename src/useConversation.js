@@ -278,6 +278,7 @@ export function useConversation() {
       return;
     }
     await say(id, (L) => (matches.length === 1 ? t(L, 'say.resultsIntroOne') : t(L, 'say.resultsIntro', { n: matches.length })));
+    currentCardRef.current = -1;
     await readShortList(id, matches);
     await commandLoop(id, matches, ctx.profile, true);
   };
@@ -290,26 +291,52 @@ export function useConversation() {
     setActiveCard(null);
   };
 
+  // Card last read in full on the results screen (for "next" / "repeat"), kept across
+  // command sessions so a tapped "next" continues where the voice left off.
+  const currentCardRef = useRef(-1);
+
   /**
    * Results screen by voice: "2" / "Subhadra" reads that card in full, plus "next",
-   * "repeat", "summary", "reminder", "start over" and "stop". Ends quietly after two
-   * silences; the "Speak a command" button starts it again.
+   * "repeat", "summary", "reminder", "start over" and "stop". The command chips on the
+   * screen send the same commands (`first`). Ends quietly after three silences; the
+   * "Speak a command" button starts it again.
    */
-  const commandLoop = async (id, matches, profile, withHelp) => {
-    if (!voice.canRecognise || micBlockedRef.current) return;
-    if (withHelp) await say(id, (L) => t(L, 'say.commandsHelp'));
-    let current = -1;
-    let misses = 0;
+  const commandLoop = async (id, matches, profile, withHelp, first = null) => {
+    const listening = voice.canRecognise && !micBlockedRef.current;
+    if (withHelp && listening) await say(id, (L) => t(L, 'say.commandsHelp'));
     const readCard = async (i) => {
-      current = i;
+      currentCardRef.current = i;
       setActiveCard(matches[i].scheme.id);
       await say(id, (L) => cardSpeech(matches[i], profile, L));
       setActiveCard(null);
     };
-    while (misses < 2) {
+    /** Carry out one command; false means leave command mode. */
+    const act = async (cmd) => {
+      const current = currentCardRef.current;
+      switch (cmd.type) {
+        case 'detail': await readCard(cmd.index); return true;
+        case 'next':
+          if (current + 1 < matches.length) await readCard(current + 1);
+          else await say(id, (L) => t(L, 'say.noMoreCards'));
+          return true;
+        case 'repeat':
+          if (current >= 0) await readCard(current);
+          else await readShortList(id, matches);
+          return true;
+        case 'summary': setResultsModal('summary'); await say(id, (L) => t(L, 'say.summaryShown')); return true;
+        case 'reminder': setResultsModal('reminder'); await say(id, (L) => t(L, 'say.reminderShown')); return true;
+        case 'restart': start(); return false;
+        case 'stop': default: setTranscript(''); return false;
+      }
+    };
+    if (first && !(await act(first))) return;
+    if (!listening) return;
+    let misses = 0;
+    while (misses < 3) {
       const r = await step(id, getInput(true));
       if (r.kind === 'voice' && r.status !== 'ok') {
         if (r.status === 'silence' || r.status === 'error') { misses += 1; continue; }
+        if (r.status === 'lang-unsupported') { switchToFallbackRecognition(); continue; }
         if (r.status === 'denied') { micBlockedRef.current = true; addNotice('micBlocked'); }
         return;
       }
@@ -317,23 +344,18 @@ export function useConversation() {
       if (r.kind === 'voice' && isEcho(text, lastSpokenRef.current)) continue;
       setTranscript(text);
       const cmd = parseCommand(text, matches);
-      if (!cmd) { misses += 1; await say(id, (L) => t(L, 'say.commandNotUnderstood')); continue; }
-      misses = 0;
-      switch (cmd.type) {
-        case 'detail': await readCard(cmd.index); break;
-        case 'next':
-          if (current + 1 < matches.length) await readCard(current + 1);
-          else await say(id, (L) => t(L, 'say.noMoreCards'));
-          break;
-        case 'repeat':
-          if (current >= 0) await readCard(current);
-          else await readShortList(id, matches);
-          break;
-        case 'summary': setResultsModal('summary'); await say(id, (L) => t(L, 'say.summaryShown')); break;
-        case 'reminder': setResultsModal('reminder'); await say(id, (L) => t(L, 'say.reminderShown')); break;
-        case 'restart': start(); return;
-        case 'stop': default: setTranscript(''); return;
+      if (!cmd) {
+        // Odia selected but the browser wrote English letters it could not make sense
+        // of: listen in Hindi mode (which writes Odia speech in Devanagari) from now on.
+        if (r.kind === 'voice' && recLangRef.current === LANGUAGES.or.speech && langRef.current === 'or' && isLatinOnly(text)) {
+          switchToFallbackRecognition();
+        }
+        misses += 1;
+        await say(id, (L) => t(L, 'say.commandNotUnderstood'));
+        continue;
       }
+      misses = 0;
+      if (!(await act(cmd))) return;
     }
     setTranscript('');
     await say(id, (L) => t(L, 'say.commandsIdle'));
@@ -457,18 +479,25 @@ export function useConversation() {
     reset(); // also stops any command listening
     const id = runRef.current;
     setActiveCard(match.scheme.id);
+    currentCardRef.current = results.matches.indexOf(match);
     say(id, (L) => cardSpeech(match, results.profile, L))
       .then(() => setActiveCard(null))
       .catch(() => {});
   };
 
-  /** "Speak a command" button on the results screen. */
-  const listenCommands = () => {
+  /**
+   * "Speak a command" button on the results screen, and the command chips
+   * (`type` = 'next' | 'repeat' | 'summary' | 'restart'), which run that command
+   * and then keep listening for the next one.
+   */
+  const listenCommands = (type = null) => {
     if (!results?.matches?.length) return;
+    if (type === 'restart') { start(); return; }
     reset();
     micBlockedRef.current = false;
     const id = runRef.current;
-    commandLoop(id, results.matches, results.profile, false).catch((err) => { if (err !== CANCELLED) console.error(err); });
+    const first = typeof type === 'string' ? { type } : null;
+    commandLoop(id, results.matches, results.profile, false, first).catch((err) => { if (err !== CANCELLED) console.error(err); });
   };
 
   const stopSpeaking = () => { runRef.current += 1; voice.cancelSpeech(); voice.stopListening(true); setStatus('idle'); setActiveCard(null); };

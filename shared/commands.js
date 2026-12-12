@@ -15,25 +15,28 @@ function words(list) {
 
 const KW = {
   restart: words(['start over', 'start again', 'restart', 'new search', 'shuru se', 'naya shuru', 'phir se shuru', 'fir se shuru',
-    'नया शुरू', 'शुरू से', 'फिर से शुरू', 'दोबारा शुरू', 'ନୂଆ ଆରମ୍ଭ', 'ପୁଣି ଆରମ୍ଭ', 'ଆରମ୍ଭରୁ', 'nua arambha']),
+    'नया शुरू', 'शुरू से', 'फिर से शुरू', 'दोबारा शुरू', 'ନୂଆ ଆରମ୍ଭ', 'ପୁଣି ଆରମ୍ଭ', 'ଆରମ୍ଭରୁ', 'nua arambha', 'रीस्टार्ट', 'रिस्टार्ट', 'स्टार्ट ओवर', 'नई शुरुआत', 'ରିଷ୍ଟାର୍ଟ', 'ଷ୍ଟାର୍ଟ ଓଭର']),
   summary: words(['summary', 'send', 'message', 'sms', 'whatsapp', 'saransh', 'bhejo', 'bhej do',
-    'सारांश', 'भेजो', 'भेज दो', 'भेजें', 'मैसेज', 'संदेश', 'ସାରାଂଶ', 'ପଠାନ୍ତୁ', 'ପଠାଅ', 'ମେସେଜ', 'saransha']),
-  reminder: words(['reminder', 'remind', 'remind me', 'yaad dilao', 'yaad', 'रिमाइंडर', 'याद', 'याद दिलाओ', 'ରିମାଇଣ୍ଡର', 'ମନେ ପକାଇ', 'ମନେ']),
-  next: words(['next', 'next one', 'agla', 'agli', 'aage', 'aagla', 'अगला', 'अगली', 'आगे', 'ପରବର୍ତ୍ତୀ', 'ଆଗକୁ', 'ତା ପରେ', 'porobarti', 'agaku']),
+    'सारांश', 'भेजो', 'भेज दो', 'भेजें', 'मैसेज', 'संदेश', 'ସାରାଂଶ', 'ପଠାନ୍ତୁ', 'ପଠାଅ', 'ମେସେଜ', 'saransha', 'समरी', 'सम्मरी', 'सेंड', 'व्हाट्सएप', 'व्हाट्सऐप', 'एसएमएस', 'ସମାରୀ', 'ସମରି', 'ସେଣ୍ଡ', 'ହ୍ୱାଟସଆପ', 'ଏସଏମଏସ']),
+  reminder: words(['reminder', 'remind', 'remind me', 'yaad dilao', 'yaad', 'रिमाइंडर', 'याद', 'याद दिलाओ', 'ରିମାଇଣ୍ଡର', 'ମନେ ପକାଇ', 'ମନେ', 'रिमाइंड', 'रिमाइन्डर', 'ରିମାଇଣ୍ଡ']),
+  next: words(['next', 'next one', 'agla', 'agli', 'aage', 'aagla', 'अगला', 'अगली', 'आगे', 'ପରବର୍ତ୍ତୀ', 'ଆଗକୁ', 'ତା ପରେ', 'porobarti', 'agaku', 'नेक्स्ट', 'नेक्स', 'नेकस्ट', 'आगे वाला', 'उसके बाद', 'ନେକ୍ସଟ', 'ନେକ୍ସଟ୍', 'ନେକ୍ସ', 'ତାପରେ']),
   repeat: words(['repeat', 'again', 'once more', 'say again', 'phir se', 'fir se', 'dobara', 'dubara',
-    'फिर से', 'फिरसे', 'दोबारा', 'दुबारा', 'रिपीट', 'ପୁଣି', 'ପୁଣିଥରେ', 'ଆଉଥରେ', 'ଆଉ ଥରେ', 'puni', 'au thare']),
-  stop: words(['stop', 'enough', 'thats all', "that's all", 'bas', 'ruko', 'band karo', 'बस', 'रुको', 'बंद करो', 'ଥାଉ', 'ବନ୍ଦ କର', 'ରୁହ', 'hela']),
+    'फिर से', 'फिरसे', 'दोबारा', 'दुबारा', 'रिपीट', 'ପୁଣି', 'ପୁଣିଥରେ', 'ଆଉଥରେ', 'ଆଉ ଥରେ', 'puni', 'au thare', 'अगेन', 'ରିପିଟ', 'ରିପିଟ୍', 'ଅଗେନ']),
+  stop: words(['stop', 'enough', 'thats all', "that's all", 'bas', 'ruko', 'band karo', 'बस', 'रुको', 'बंद करो', 'ଥାଉ', 'ବନ୍ଦ କର', 'ରୁହ', 'hela', 'स्टॉप', 'स्टाप', 'बंद', 'ଷ୍ଟପ', 'ଷ୍ଟପ୍', 'ବନ୍ଦ']),
 };
 
+// "Once more" phrases that contain the word for "one": checked before the numbers.
+const ONCE_MORE = words(['एक बार और', 'एक बार फिर', 'ek baar aur', 'ek bar aur', 'ek baar phir', 'one more time']);
+
 const ORDINALS = [
-  [1, ['first', '1st', 'one', 'pehla', 'pehli', 'pahla', 'ek', 'एक', 'पहला', 'पहली', 'ପ୍ରଥମ', 'ଏକ', 'prathama']],
-  [2, ['second', '2nd', 'two', 'doosra', 'dusra', 'doosri', 'do', 'दो', 'दूसरा', 'दूसरी', 'ଦ୍ୱିତୀୟ', 'ଦୁଇ', 'dui']],
-  [3, ['third', '3rd', 'three', 'teesra', 'tisra', 'teen', 'तीन', 'तीसरा', 'तीसरी', 'ତୃତୀୟ', 'ତିନି', 'tini']],
-  [4, ['fourth', '4th', 'four', 'chautha', 'chauthi', 'char', 'चार', 'चौथा', 'चौथी', 'ଚତୁର୍ଥ', 'ଚାରି', 'chari']],
-  [5, ['fifth', '5th', 'five', 'paanchva', 'panchva', 'paanch', 'पांच', 'पाँच', 'पांचवां', 'पाँचवाँ', 'ପଞ୍ଚମ', 'ପାଞ୍ଚ', 'pancha']],
-  [6, ['sixth', '6th', 'six', 'chhatha', 'chhe', 'छह', 'छठा', 'छठी', 'ଷଷ୍ଠ', 'ଛଅ']],
-  [7, ['seventh', '7th', 'seven', 'saatva', 'saat', 'सात', 'सातवां', 'ସପ୍ତମ', 'ସାତ']],
-  [8, ['eighth', '8th', 'eight', 'aathva', 'aath', 'आठ', 'आठवां', 'ଅଷ୍ଟମ', 'ଆଠ']],
+  [1, ['first', '1st', 'one', 'pehla', 'pehli', 'pahla', 'ek', 'एक', 'पहला', 'पहली', 'ପ୍ରଥମ', 'ଏକ', 'prathama', 'फर्स्ट', 'वन', 'ଫାଷ୍ଟ', 'ଫାର୍ଷ୍ଟ', 'ୱାନ']],
+  [2, ['second', '2nd', 'two', 'doosra', 'dusra', 'doosri', 'do', 'दो', 'दूसरा', 'दूसरी', 'ଦ୍ୱିତୀୟ', 'ଦୁଇ', 'dui', 'सेकंड', 'सेकेंड', 'टू', 'ସେକେଣ୍ଡ', 'ଟୁ', 'ଦୁଇଟି']],
+  [3, ['third', '3rd', 'three', 'teesra', 'tisra', 'teen', 'तीन', 'तीसरा', 'तीसरी', 'ତୃତୀୟ', 'ତିନି', 'tini', 'थर्ड', 'थ्री', 'ଥାର୍ଡ', 'ଥ୍ରୀ', 'ତିନିଟି']],
+  [4, ['fourth', '4th', 'four', 'chautha', 'chauthi', 'char', 'चार', 'चौथा', 'चौथी', 'ଚତୁର୍ଥ', 'ଚାରି', 'chari', 'फोर्थ', 'फोर', 'ଫୋର୍ଥ', 'ଫୋର', 'ଚାରିଟି']],
+  [5, ['fifth', '5th', 'five', 'paanchva', 'panchva', 'paanch', 'पांच', 'पाँच', 'पांचवां', 'पाँचवाँ', 'ପଞ୍ଚମ', 'ପାଞ୍ଚ', 'pancha', 'फिफ्थ', 'फाइव', 'ଫିଫ୍ଥ', 'ଫାଇଭ']],
+  [6, ['sixth', '6th', 'six', 'chhatha', 'chhe', 'छह', 'छठा', 'छठी', 'ଷଷ୍ଠ', 'ଛଅ', 'सिक्स', 'ସିକ୍ସ']],
+  [7, ['seventh', '7th', 'seven', 'saatva', 'saat', 'सात', 'सातवां', 'ସପ୍ତମ', 'ସାତ', 'सेवन', 'ସେଭେନ']],
+  [8, ['eighth', '8th', 'eight', 'aathva', 'aath', 'आठ', 'आठवां', 'ଅଷ୍ଟମ', 'ଆଠ', 'एट', 'ଏଟ']],
 ].map(([n, list]) => [n, words(list)]);
 
 // Name words shared by many schemes, so they cannot pick out one card.
@@ -62,6 +65,7 @@ export function parseCommand(text, matches = []) {
   if (KW.restart.test(s)) return { type: 'restart' };
   if (KW.summary.test(s)) return { type: 'summary' };
   if (KW.reminder.test(s)) return { type: 'reminder' };
+  if (ONCE_MORE.test(s)) return { type: 'repeat' };
 
   // A scheme picked by number ("2", "number two", "दूसरा") or by name ("Subhadra").
   const digit = s.match(/(?<!\d)(\d{1,2})(?!\d)/);
