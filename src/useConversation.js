@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LANGUAGES, t } from '../shared/languages.js';
-import { isEcho, parseField, parseText, parseYesNo, ENUMS, BOOLEAN_FIELDS, NUMBER_FIELDS } from '../shared/parser.js';
+import { isEcho, isLatinOnly, parseField, parseNumberLoose, parseText, parseYesNo, ENUMS, BOOLEAN_FIELDS, NUMBER_FIELDS } from '../shared/parser.js';
 import { matchSchemes, nextMissingField } from '../shared/match.js';
 import { reasonLines, spokenSummary, spokenValue } from '../shared/format.js';
 import schemeData from '../shared/schemes.json';
 import * as voice from './lib/voice.js';
+import { odiaToDevanagari } from '../shared/transliterate.js';
 import { extractProfile } from './lib/api.js';
 
 export const SCHEMES = schemeData.schemes;
+// Languages this browser turned out not to recognise (remembered until the page reloads).
+const unsupportedRecognition = new Set();
+// Letter converters a language's `voiceFallback.script` can name.
+const SCRIPT_CONVERTERS = { devanagari: odiaToDevanagari };
 const MAX_FOLLOW_UPS = 3;
+// Asked when missing (within MAX_FOLLOW_UPS) even if no scheme needs them yet,
+// so every summary covers the basics.
+const CORE_FIELDS = ['annual_income', 'age'];
+// Plausible ranges; answers outside them are refused with an explanation.
+const RANGE_LIMITS = {
+  age: { min: 1, max: 110, message: 'say.ageOutOfRange' },
+  class12_percentage: { min: 0, max: 100, message: 'say.percentOutOfRange' },
+};
 const CANCELLED = Symbol('cancelled');
 
 export const schemeText = (scheme, lang) => scheme.text[lang] || scheme.text.en;
@@ -51,7 +64,7 @@ export function useConversation() {
   const earlyRef = useRef(null);
   const lastSpokenRef = useRef(''); // what the app last said, to recognise its own echo // a tap/typed answer that arrived while a prompt was still being spoken
   const langRef = useRef(lang);
-  const speakLangRef = useRef(lang);
+  const speakWithRef = useRef({ speech: LANGUAGES[lang].speech, convert: null });
   const recLangRef = useRef(LANGUAGES[lang].speech);
   const micBlockedRef = useRef(false);
 
@@ -67,16 +80,19 @@ export function useConversation() {
   const live = (id) => { if (id !== runRef.current) throw CANCELLED; };
   const step = async (id, promise) => { const v = await promise; live(id); return v; };
 
-  /** Show a line in the UI language and speak it (in Hindi if the device has no Odia voice). */
+  /**
+   * Show a line in the UI language and speak it. With no Odia voice on the device,
+   * the same Odia sentence is converted to Devanagari letters and read by a Hindi voice.
+   */
   const say = async (id, build) => {
     live(id);
     const text = build(langRef.current);
     setAssistantText(text);
     setStatus('speaking');
-    const sl = speakLangRef.current;
-    const spoken = sl === langRef.current ? text : build(sl);
+    const { speech, convert } = speakWithRef.current;
+    const spoken = convert ? convert(text) : text;
     lastSpokenRef.current = `${text} ${spoken}`;
-    await voice.speak(spoken, LANGUAGES[sl].speech);
+    await voice.speak(spoken, speech);
     live(id);
     setStatus('idle');
   };
@@ -111,6 +127,14 @@ export function useConversation() {
     else if (awaitingRef.current) earlyRef.current = payload;
   };
 
+  /** The browser cannot recognise the chosen language: listen in its fallback (Hindi) from now on. */
+  const switchToFallbackRecognition = () => {
+    recLangRef.current = LANGUAGES[LANGUAGES[langRef.current].speechFallback || 'hi'].speech;
+    unsupportedRecognition.add(langRef.current);
+    addNotice('odiaRecognitionMissing');
+    setShowTextBox(true);
+  };
+
   /** Ask (optionally speaking a prompt) and wait for an answer by voice, typing or button. */
   const askLoop = async (id, { prompt, choices: ch = null }) => {
     let failures = 0;
@@ -128,6 +152,15 @@ export function useConversation() {
         case 'ok':
           // The mic caught the app's own voice: ignore it and keep listening.
           if (isEcho(r.text, lastSpokenRef.current)) { setTranscript(''); break; }
+          // Odia selected but the transcript came back in English letters: the browser
+          // could not recognise Odia and silently used English. Switch to Hindi-mode
+          // listening (which writes Odia speech in Devanagari) and ask again.
+          if (recLangRef.current === LANGUAGES.or.speech && langRef.current === 'or' && isLatinOnly(r.text)) {
+            switchToFallbackRecognition();
+            speakNext = (L) => `${t(L, 'say.odiaRecognitionMissing')} ${prompt ? prompt(L) : ''}`.trim();
+            setTranscript('');
+            break;
+          }
           setChoices(null);
           awaitingRef.current = false;
           return { kind: 'text', text: r.text };
@@ -143,9 +176,7 @@ export function useConversation() {
           }
           break;
         case 'lang-unsupported':
-          recLangRef.current = LANGUAGES[LANGUAGES[langRef.current].speechFallback || 'hi'].speech;
-          addNotice('odiaRecognitionMissing');
-          setShowTextBox(true);
+          switchToFallbackRecognition();
           speakNext = (L) => t(L, 'say.odiaRecognitionMissing');
           break;
         case 'denied':
@@ -200,7 +231,13 @@ export function useConversation() {
       let value = r.kind === 'choice' ? r.value : parseField(field, r.text);
       if (value === null) return null;
       if (value === undefined) {
-        prompt = (L) => `${t(L, 'say.fieldNotUnderstood')} ${question(L)}`;
+        // A number was heard but it is impossible for this field: say why.
+        const heard = r.kind === 'text' ? parseNumberLoose(r.text) : null;
+        const limit = RANGE_LIMITS[field];
+        const outOfRange = heard != null && limit && (heard < limit.min || heard > limit.max);
+        prompt = outOfRange
+          ? (L) => `${t(L, limit.message, { value: heard, min: limit.min, max: limit.max })} ${question(L)}`
+          : (L) => `${t(L, 'say.fieldNotUnderstood')} ${question(L)}`;
         continue;
       }
       if (NUMBER_FIELDS.includes(field)) {
@@ -242,9 +279,13 @@ export function useConversation() {
   const run = async (id) => {
     await step(id, voice.voicesReady());
     const code = langRef.current;
-    const fallback = LANGUAGES[code].speechFallback;
-    speakLangRef.current = fallback && voice.canSpeak && !voice.hasVoice(LANGUAGES[code].speech) ? fallback : code;
-    if (speakLangRef.current !== code) addNotice('odiaVoiceMissing');
+    const fallback = LANGUAGES[code].voiceFallback;
+    if (fallback && voice.canSpeak && !voice.hasVoice(LANGUAGES[code].speech)) {
+      speakWithRef.current = { speech: fallback.speech, convert: SCRIPT_CONVERTERS[fallback.script] || null };
+      addNotice('odiaVoiceMissing');
+    } else {
+      speakWithRef.current = { speech: LANGUAGES[code].speech, convert: null };
+    }
     if (!voice.canRecognise) addNotice('noSpeechSupport');
 
     const ctx = { profile: {}, hints: [] };
@@ -278,7 +319,10 @@ export function useConversation() {
 
     const asked = [];
     for (let i = 0; i < MAX_FOLLOW_UPS; i++) {
-      const field = nextMissingField(SCHEMES, ctx.profile, ctx.hints, asked);
+      // Scheme-deciding questions first; then the core facts every profile should have.
+      const field = nextMissingField(SCHEMES, ctx.profile, ctx.hints, asked)
+        ?? CORE_FIELDS.find((f) => ctx.profile[f] == null && !asked.includes(f))
+        ?? null;
       if (!field) break;
       asked.push(field);
       const value = await askField(id, field);
@@ -309,9 +353,10 @@ export function useConversation() {
   const start = () => {
     reset();
     const id = runRef.current;
-    recLangRef.current = LANGUAGES[langRef.current].speech;
     micBlockedRef.current = false;
     setNotices([]);
+    recLangRef.current = LANGUAGES[langRef.current].speech;
+    if (unsupportedRecognition.has(langRef.current)) switchToFallbackRecognition();
     setProfile({});
     setShowSummary(false);
     setResults(null);

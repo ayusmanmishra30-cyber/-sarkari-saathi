@@ -50,7 +50,7 @@ export const LANGUAGES = {
       reminderBody: 'Reminder in 7 days: take your documents and apply for {schemes}.',
       summaryHeader: 'Sarkari Saathi: schemes you may qualify for',
       odiaRecognitionMissing: 'This browser cannot recognise Odia speech. Speak in Hindi, or type in Odia below.',
-      odiaVoiceMissing: 'This device has no Odia voice, so spoken lines are in Hindi. All text stays in Odia.',
+      odiaVoiceMissing: 'This device has no Odia voice, so a Hindi voice reads the Odia lines. The accent may sound different. For a real Odia voice, try Microsoft Edge.',
       noSpeechSupport: 'Voice input is not available in this browser. Please type below.',
       micBlocked: 'Microphone access is blocked. Please type below, or allow the microphone and tap the mic.',
       aiOn: 'Smart understanding on',
@@ -69,6 +69,8 @@ export const LANGUAGES = {
       yesNoUnclear: 'Please say yes or no, or tap a button.',
       numberConfirm: 'I heard {value}. Is that right?',
       fieldNotUnderstood: 'Sorry, I did not catch that.',
+      ageOutOfRange: '{value} does not look like an age. Please say an age between {min} and {max} years.',
+      percentOutOfRange: '{value} percent is not possible. Marks must be between {min} and {max} percent.',
       resultsIntro: 'Good news! You may qualify for {n} schemes.',
       resultsIntroOne: 'Good news! You may qualify for 1 scheme.',
       cardSpeech: '{name}. {benefit}. Why: {why}. Apply at: {where}.',
@@ -189,7 +191,7 @@ export const LANGUAGES = {
       reminderBody: '7 दिन बाद याद दिलाना: कागज़ लेकर {schemes} के लिए आवेदन करें।',
       summaryHeader: 'सरकारी साथी: योजनाएँ जिनके लिए आप योग्य हो सकते हैं',
       odiaRecognitionMissing: 'यह ब्राउज़र ओड़िया नहीं पहचान सकता। हिंदी में बोलें या नीचे ओड़िया में लिखें।',
-      odiaVoiceMissing: 'इस डिवाइस में ओड़िया आवाज़ नहीं है, इसलिए बोली हिंदी में होगी।',
+      odiaVoiceMissing: 'इस डिवाइस में ओड़िया आवाज़ नहीं है, इसलिए हिंदी आवाज़ ओड़िया वाक्य पढ़ेगी। असली ओड़िया आवाज़ के लिए Microsoft Edge आज़माएँ।',
       noSpeechSupport: 'इस ब्राउज़र में आवाज़ से इनपुट उपलब्ध नहीं है। कृपया नीचे लिखें।',
       micBlocked: 'माइक्रोफ़ोन बंद है। नीचे लिखें, या माइक की अनुमति देकर माइक दबाएँ।',
       aiOn: 'स्मार्ट समझ चालू',
@@ -208,6 +210,8 @@ export const LANGUAGES = {
       yesNoUnclear: 'कृपया हाँ या नहीं बोलिए, या बटन दबाइए।',
       numberConfirm: 'मैंने सुना {value}। क्या यह सही है?',
       fieldNotUnderstood: 'माफ़ कीजिए, मैं समझ नहीं पाया।',
+      ageOutOfRange: '{value} सही उम्र नहीं लगती। कृपया {min} से {max} साल के बीच उम्र बताइए।',
+      percentOutOfRange: '{value} प्रतिशत संभव नहीं है। अंक {min} से {max} प्रतिशत के बीच होने चाहिए।',
       resultsIntro: 'अच्छी खबर! आप {n} योजनाओं के लिए योग्य हो सकते हैं।',
       resultsIntroOne: 'अच्छी खबर! आप 1 योजना के लिए योग्य हो सकते हैं।',
       cardSpeech: '{name}। {benefit}। क्यों: {why}। आवेदन: {where}।',
@@ -287,8 +291,11 @@ export const LANGUAGES = {
   or: {
     nativeName: 'ଓଡ଼ିଆ',
     speech: 'or-IN',
-    // Used when the browser cannot recognise or speak Odia.
+    // Used when the browser cannot recognise Odia: listen in Hindi instead.
     speechFallback: 'hi',
+    // Used when the device has no Odia voice: Odia sentences are converted to
+    // Devanagari letters and read aloud by a Hindi voice (Odia words, Hindi accent).
+    voiceFallback: { speech: 'hi-IN', script: 'devanagari' },
     ui: {
       appName: 'ସରକାରୀ ସାଥୀ',
       tagline: 'ଆପଣଙ୍କ ପରିବାର କେଉଁ ସରକାରୀ ଯୋଜନା ପାଇପାରିବେ, ଜାଣନ୍ତୁ',
@@ -330,7 +337,7 @@ export const LANGUAGES = {
       reminderBody: '7 ଦିନ ପରେ ମନେ ପକାଇବା: କାଗଜପତ୍ର ନେଇ {schemes} ପାଇଁ ଆବେଦନ କରନ୍ତୁ।',
       summaryHeader: 'ସରକାରୀ ସାଥୀ: ଆପଣ ଯୋଗ୍ୟ ହୋଇପାରୁଥିବା ଯୋଜନା',
       odiaRecognitionMissing: 'ଏହି ବ୍ରାଉଜର୍ ଓଡ଼ିଆ କଥା ଚିହ୍ନିପାରୁନାହିଁ। ହିନ୍ଦୀରେ କୁହନ୍ତୁ, କିମ୍ବା ତଳେ ଓଡ଼ିଆରେ ଲେଖନ୍ତୁ।',
-      odiaVoiceMissing: 'ଏହି ଡିଭାଇସରେ ଓଡ଼ିଆ ସ୍ୱର ନାହିଁ, ତେଣୁ କଥା ହିନ୍ଦୀରେ ଶୁଣାଯିବ। ସମସ୍ତ ଲେଖା ଓଡ଼ିଆରେ ରହିବ।',
+      odiaVoiceMissing: 'ଏହି ଡିଭାଇସରେ ଓଡ଼ିଆ ସ୍ୱର ନାହିଁ, ତେଣୁ ହିନ୍ଦୀ ସ୍ୱର ଓଡ଼ିଆ କଥା ପଢ଼ିବ। ଉଚ୍ଚାରଣ ଟିକେ ଭିନ୍ନ ଲାଗିପାରେ। ପ୍ରକୃତ ଓଡ଼ିଆ ସ୍ୱର ପାଇଁ Microsoft Edge ବ୍ୟବହାର କରନ୍ତୁ।',
       noSpeechSupport: 'ଏହି ବ୍ରାଉଜରରେ କହି ଉତ୍ତର ଦେବା ସମ୍ଭବ ନୁହେଁ। ଦୟାକରି ତଳେ ଲେଖନ୍ତୁ।',
       micBlocked: 'ମାଇକ୍ରୋଫୋନ୍ ବନ୍ଦ ଅଛି। ତଳେ ଲେଖନ୍ତୁ, କିମ୍ବା ମାଇକ୍ ଅନୁମତି ଦେଇ ମାଇକ୍ ଦବାନ୍ତୁ।',
       aiOn: 'ସ୍ମାର୍ଟ ବୁଝାମଣା ଚାଲୁ',
@@ -349,6 +356,8 @@ export const LANGUAGES = {
       yesNoUnclear: 'ଦୟାକରି ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ, କିମ୍ବା ବଟନ୍ ଦବାନ୍ତୁ।',
       numberConfirm: 'ମୁଁ ଶୁଣିଲି {value}। ଏହା ଠିକ୍ କି?',
       fieldNotUnderstood: 'କ୍ଷମା କରନ୍ତୁ, ମୁଁ ଧରିପାରିଲି ନାହିଁ।',
+      ageOutOfRange: '{value} ଠିକ୍ ବୟସ ପରି ଲାଗୁନାହିଁ। ଦୟାକରି {min} ରୁ {max} ବର୍ଷ ମଧ୍ୟରେ ବୟସ କୁହନ୍ତୁ।',
+      percentOutOfRange: '{value} ପ୍ରତିଶତ ସମ୍ଭବ ନୁହେଁ। ନମ୍ବର {min} ରୁ {max} ପ୍ରତିଶତ ମଧ୍ୟରେ ହେବା ଦରକାର।',
       resultsIntro: 'ଭଲ ଖବର! ଆପଣ {n}ଟି ଯୋଜନା ପାଇଁ ଯୋଗ୍ୟ ହୋଇପାରନ୍ତି।',
       resultsIntroOne: 'ଭଲ ଖବର! ଆପଣ 1ଟି ଯୋଜନା ପାଇଁ ଯୋଗ୍ୟ ହୋଇପାରନ୍ତି।',
       cardSpeech: '{name}। {benefit}। କାହିଁକି: {why}। ଆବେଦନ: {where}।',

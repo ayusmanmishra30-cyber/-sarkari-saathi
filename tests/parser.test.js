@@ -149,3 +149,55 @@ test('the app ignores its own voice picked up by the mic', async () => {
   assert.equal(isEcho('haan sahi hai', prompt), false);
   assert.equal(isEcho('no my age is 45 years', prompt), false);
 });
+
+test('English words written in Devanagari / Odia by the recogniser', () => {
+  // The tester's sentence: salary used to be dropped.
+  const a = p('मेरी उम्र 65 साल है मैं बीपीएल हूं राशन कार्ड है मेरी सैलरी 8000');
+  assert.deepEqual(a, { age: 65, annual_income: 96000, bpl: true, has_ration_card: true });
+  assert.equal(p('मंथली इनकम 10000').annual_income, 120000);
+  assert.equal(p('मेरी एज 65 ईयर्स है').age, 65);
+  assert.equal(p('मैं विडो हूं').marital_status, 'widow');
+  assert.equal(p('मैं स्टूडेंट हूं').occupation, 'student');
+  assert.equal(p('मैं फार्मर हूं 2 एकड़ लैंड है').owns_land, true);
+  assert.equal(p('ମୋ ଦରମା 9000').annual_income, 108000);
+});
+
+test('salary is monthly unless a yearly word is next to it', () => {
+  assert.equal(p('my salary is 20000').annual_income, 240000);
+  assert.equal(p('सालाना इनकम 90000').annual_income, 90000);
+  assert.equal(p('family income 1.5 lakh per year').annual_income, 150000);
+  // "65 साल की" is an age, not "per year"
+  assert.equal(p('मैं 65 साल की हूं मेरी सैलरी 8000').annual_income, 96000);
+  assert.equal(parseField('annual_income', 'मेरी सैलरी 15000'), 180000);
+});
+
+test('impossible ages and percentages are refused', () => {
+  assert.equal(parseField('age', '150'), undefined);
+  assert.equal(p('मेरी उम्र 150 साल है').age, undefined);
+  assert.equal(parseField('class12_percentage', '120'), undefined);
+  assert.equal(parseField('age', '72 साल'), 72);
+});
+
+test('Odia text is converted letter by letter for a Hindi voice', async () => {
+  const { odiaToDevanagari } = await import('../shared/transliterate.js');
+  assert.equal(odiaToDevanagari('ଆପଣଙ୍କ ବୟସ କେତେ?'), 'आपणङ्क बयस केते?');
+  assert.equal(odiaToDevanagari('ନମସ୍କାର! ମୁଁ ସରକାରୀ ସାଥୀ।'), 'नमस्कार! मुँ सरकारी साथी।');
+  assert.equal(odiaToDevanagari('PM-JAY ₹5'), 'PM-JAY ₹5');
+});
+
+test('Odia speech written in Devanagari by the Hindi recogniser', () => {
+  assert.equal(p('मो बयस 67 बर्ष').age, 67);
+  assert.equal(p('मो बयस सतुरी बर्ष').age, 70);
+  assert.equal(p('मुँ बिधबा, मोर रासन कार्ड अछि').marital_status, 'widow');
+  assert.equal(p('आम घर आय दुइ लक्ष').annual_income, 200000);
+  assert.equal(p('मुँ चासी, मोर जमि अछि').occupation, 'farmer');
+  assert.equal(parseYesNo('हँ'), true);
+  assert.equal(parseYesNo('हं'), true);
+});
+
+test('English-letter transcripts are spotted (Odia not recognised)', async () => {
+  const { isLatinOnly } = await import('../shared/parser.js');
+  assert.equal(isLatinOnly('more boys are sixty five'), true);
+  assert.equal(isLatinOnly('65'), false);
+  assert.equal(isLatinOnly('ମୋ ବୟସ 65'), false);
+});

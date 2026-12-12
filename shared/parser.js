@@ -1,3 +1,4 @@
+import { odiaToDevanagari } from './transliterate.js';
 // Rule-based understanding for Odia, Hindi and English (native script and
 // romanised), used when no LLM key is configured and for follow-up answers.
 // Runs in both the browser and the Node server.
@@ -24,8 +25,13 @@ const L = '\\p{L}\\p{M}\\d'; // characters that make up a "word"
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Regex matching any of the words as whole words. `prefix` allows suffixes (inflections). */
+// Every Odia keyword also matches its Devanagari spelling, because when the
+// browser cannot recognise Odia we listen in Hindi mode, and the Hindi recogniser
+// writes Odia speech in Devanagari (ବୟସ → बयस).
+const withDevanagari = (list) => [...new Set(list.flatMap((w) => (/[଀-୿]/u.test(w) ? [w, odiaToDevanagari(w)] : [w])))];
+
 function words(list, { prefix = false } = {}) {
-  const alts = list.map((w) => esc(w.normalize('NFC').toLowerCase()).replace(/ /g, '\\s*'))
+  const alts = withDevanagari(list).map((w) => esc(w.normalize('NFC').toLowerCase()).replace(/ /g, '\\s*'))
     .sort((a, b) => b.length - a.length).join('|');
   return new RegExp(`(?<![${L}])(?:${alts})${prefix ? '' : `(?![${L}])`}`, 'gu');
 }
@@ -48,11 +54,11 @@ export function normalize(text) {
 // Numbers
 
 const UNIT_WORDS = {
-  lakh: ['lakh', 'lakhs', 'lac', 'lacs', 'laakh', 'lakha', 'lakh rupees', 'लाख', 'ଲକ୍ଷ', 'ଲକ୍ଷେ', 'ଲାଖ'],
+  lakh: ['लक्ख', 'लख', 'lakh', 'lakhs', 'lac', 'lacs', 'laakh', 'lakha', 'lakh rupees', 'लाख', 'ଲକ୍ଷ', 'ଲକ୍ଷେ', 'ଲାଖ'],
   thousand: ['thousand', 'hazar', 'hazaar', 'hajar', 'hajaar', 'hazār', 'हज़ार', 'हजार', 'ହଜାର'],
-  years: ['years', 'year', 'yrs', 'yr', 'saal', 'sal', 'baras', 'baras', 'barsa', 'barsha', 'barsh', 'varsh', 'varsha',
+  years: ['ईयर्स', 'ईयर', 'इयर्स', 'इयर', 'ୟିଅର୍ସ', 'ଇୟର୍ସ', 'ଇୟର', 'years', 'year', 'yrs', 'yr', 'saal', 'sal', 'baras', 'baras', 'barsa', 'barsha', 'barsh', 'varsh', 'varsha',
     'साल', 'वर्ष', 'बरस', 'ବର୍ଷ', 'ବରଷ', 'ବର୍ଷର'],
-  percent: ['%', 'percent', 'per cent', 'percentage', 'pratishat', 'pratisat', 'pratishata', 'प्रतिशत', 'परसेंट', 'ପ୍ରତିଶତ', 'ପର୍ସେଣ୍ଟ'],
+  percent: ['पर्सेंट', 'पर्सेंटेज', 'परसेंटेज', 'परसेंट', 'ପର୍ସେଣ୍ଟେଜ', 'ପରସେଣ୍ଟ', '%', 'percent', 'per cent', 'percentage', 'pratishat', 'pratisat', 'pratishata', 'प्रतिशत', 'परसेंट', 'ପ୍ରତିଶତ', 'ପର୍ସେଣ୍ଟ'],
 };
 
 // Words that only count as numbers when a unit (lakh / thousand / years) follows,
@@ -81,6 +87,10 @@ const NUMBER_WORDS = {
   90: ['ninety', 'nabbe', 'nabe', 'नब्बे', 'ନବେ'],
 };
 const HALF_PLUS = ['sadhe', 'saadhe', 'sare', 'saade', 'साढ़े', 'साढे', 'ସାଢ଼େ', 'ସାଢେ'];
+// Odia number and unit words also match their Devanagari spelling (see withDevanagari).
+for (const k of Object.keys(UNIT_WORDS)) UNIT_WORDS[k] = withDevanagari(UNIT_WORDS[k]);
+for (const k of Object.keys(NUMBER_WORDS)) NUMBER_WORDS[k] = withDevanagari(NUMBER_WORDS[k]);
+HALF_PLUS.splice(0, HALF_PLUS.length, ...withDevanagari(HALF_PLUS));
 const ENGLISH_UNITS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 
 const WORD_TO_NUM = new Map();
@@ -117,14 +127,14 @@ export function parseNumberLoose(text) {
 // Keyword tables
 
 const KW = {
-  female: words(['woman', 'women', 'female', 'lady', 'girl', 'daughter', 'mahila', 'aurat', 'beti', 'ladki', 'jhia', 'jhiya', 'stri',
+  female: words(['लेडी', 'फीमेल', 'गर्ल', 'ଲେଡି', 'ଫିମେଲ', 'woman', 'women', 'female', 'lady', 'girl', 'daughter', 'mahila', 'aurat', 'beti', 'ladki', 'jhia', 'jhiya', 'stri',
     'chhatri', 'महिला', 'औरत', 'बेटी', 'लड़की', 'लडकी', 'स्त्री', 'छात्रा', 'ମହିଳା', 'ଝିଅ', 'ସ୍ତ୍ରୀ', 'ଛାତ୍ରୀ']),
   male: words(['man', 'men', 'male', 'boy', 'son', 'purush', 'ladka', 'beta', 'pua', 'पुरुष', 'लड़का', 'लडका', 'बेटा', 'ପୁରୁଷ', 'ପୁଅ']),
-  widow: words(['widow', 'widowed', 'vidhwa', 'vidhva', 'vidhava', 'bidhaba', 'bidhava', 'bidhwa', 'bidhoba', 'विधवा', 'ବିଧବା',
+  widow: words(['विडो', 'विधवा महिला', 'ୱିଡୋ', 'ଉଇଡୋ', 'ବିଧବା ମହିଳା', 'widow', 'widowed', 'vidhwa', 'vidhva', 'vidhava', 'bidhaba', 'bidhava', 'bidhwa', 'bidhoba', 'विधवा', 'ବିଧବା',
     'husband died', 'husband passed away', 'husband is no more', 'husband expired', 'pati ki maut', 'pati nahi rahe', 'pati guzar', 'swami mari',
     'पति की मृत्यु', 'पति नहीं रहे', 'पति गुजर', 'ସ୍ୱାମୀ ମରି', 'ସ୍ୱାମୀ ନାହାନ୍ତି', 'ସ୍ବାମୀ ମରି'], { prefix: true }),
-  married: words(['married', 'shaadi shuda', 'shadishuda', 'vivahit', 'bibahita', 'bibahit', 'विवाहित', 'शादीशुदा', 'ବିବାହିତ', 'ବିବାହିତା']),
-  single: words(['unmarried', 'single', 'avivahit', 'abibahita', 'abibahit', 'अविवाहित', 'कुंवारा', 'कुंवारी', 'ଅବିବାହିତ', 'ଅବିବାହିତା']),
+  married: words(['मैरिड', 'शादी हो गई', 'ମ୍ୟାରିଡ', 'married', 'shaadi shuda', 'shadishuda', 'vivahit', 'bibahita', 'bibahit', 'विवाहित', 'शादीशुदा', 'ବିବାହିତ', 'ବିବାହିତା']),
+  single: words(['अनमैरिड', 'सिंगल', 'ଅନମ୍ୟାରିଡ', 'ସିଙ୍ଗଲ', 'unmarried', 'single', 'avivahit', 'abibahita', 'abibahit', 'अविवाहित', 'कुंवारा', 'कुंवारी', 'ଅବିବାହିତ', 'ଅବିବାହିତା']),
   st: words(['st', 's.t', 's t', 'scheduled tribe', 'adivasi', 'adibasi', 'tribal', 'anusuchit janjati', 'एसटी', 'एस टी', 'अनुसूचित जनजाति', 'आदिवासी',
     'ଅନୁସୂଚିତ ଜନଜାତି', 'ଆଦିବାସୀ', 'ଏସଟି', 'ଏସ୍ଟି', 'ଏସ୍‌ଟି']),
   sc: words(['sc', 's.c', 's c', 'scheduled caste', 'dalit', 'harijan', 'anusuchit jati', 'एससी', 'एस सी', 'अनुसूचित जाति', 'दलित',
@@ -135,33 +145,37 @@ const KW = {
     'ଦାରିଦ୍ର୍ୟ ସୀମା', 'antyodaya', 'अंत्योदय', 'ଅନ୍ତ୍ୟୋଦୟ'], { prefix: true }),
   apl: words(['apl', 'above poverty', 'एपीएल', 'ଏପିଏଲ']),
   ration: words(['ration', 'rashan', 'raashan', 'राशन', 'ରାସନ', 'ରାଶନ', 'ରାସନ୍'], { prefix: true }),
-  land: words(['land', 'farmland', 'jami', 'jamin', 'jameen', 'zameen', 'zamin', 'acre', 'acres', 'ekad', 'ekar', 'guntha', 'bigha', 'khet',
+  land: words(['लैंड', 'एकर', 'ଲ୍ୟାଣ୍ଡ', 'ଲାଣ୍ଡ', 'ଏକର୍', 'land', 'farmland', 'jami', 'jamin', 'jameen', 'zameen', 'zamin', 'acre', 'acres', 'ekad', 'ekar', 'guntha', 'bigha', 'khet',
     'जमीन', 'ज़मीन', 'खेत', 'एकड़', 'एकड', 'बीघा', 'ଜମି', 'ଏକର', 'ଗୁଣ୍ଠ', 'ବିଘା'], { prefix: true }),
-  farmer: words(['farmer', 'farming', 'kisan', 'kishan', 'krishak', 'chasi', 'chasa', 'chaasi', 'chaasa', 'kheti', 'agriculture',
+  farmer: words(['चासी', 'चासा', 'फार्मर', 'फॉर्मर', 'फार्मिंग', 'ଫାର୍ମର', 'ଚାଷବାସ', 'farmer', 'farming', 'kisan', 'kishan', 'krishak', 'chasi', 'chasa', 'chaasi', 'chaasa', 'kheti', 'agriculture',
     'किसान', 'खेती', 'कृषक', 'ଚାଷୀ', 'ଚାଷ', 'କୃଷକ', 'କୃଷି'], { prefix: true }),
-  student: words(['student', 'studying', 'study', 'chhatra', 'chatra', 'padhai', 'padhta', 'padhti', 'padh raha', 'padh rahi', 'padhuchi', 'padhuchhi',
+  student: words(['स्टूडेंट', 'स्टुडेंट', 'ଷ୍ଟୁଡେଣ୍ଟ', 'ଷ୍ଟୁଡେଣ୍ଟ', 'student', 'studying', 'study', 'chhatra', 'chatra', 'padhai', 'padhta', 'padhti', 'padh raha', 'padh rahi', 'padhuchi', 'padhuchhi',
     'padhuchhu', 'पढ़', 'पढ', 'छात्र', 'ଛାତ୍ର', 'ପଢ଼', 'ପଢୁ', 'ପଢ଼ୁ', 'ପାଠ'], { prefix: true }),
-  college: words(['college', 'graduation', 'graduate', 'university', 'degree', 'b.a', 'b.sc', 'bsc', 'b.com', 'bcom', 'btech', 'b.tech',
+  college: words(['कोलेज', 'ग्रेजुएशन', 'डिग्री', 'यूनिवर्सिटी', 'ଗ୍ରାଜୁଏସନ', 'ୟୁନିଭର୍ସିଟି', 'college', 'graduation', 'graduate', 'university', 'degree', 'b.a', 'b.sc', 'bsc', 'b.com', 'bcom', 'btech', 'b.tech',
     'engineering', 'mbbs', 'diploma', 'iti', 'polytechnic', 'nursing', 'm.a', 'msc', 'm.sc', 'कॉलेज', 'कालेज', 'स्नातक', 'विश्वविद्यालय',
     'ଡିଗ୍ରୀ', 'କଲେଜ', 'ବିଶ୍ୱବିଦ୍ୟାଳୟ', 'ସ୍ନାତକ'], { prefix: true }),
   class1112: words(['class 11', 'class 12', '11th', '12th', '11 th', '12 th', 'plus two', 'plus 2', '+2', 'intermediate',
     'gyarahvi', 'barahvi', 'ग्यारहवीं', 'बारहवीं', '11वीं', '12वीं', 'ଯୁକ୍ତ ଦୁଇ', 'ଦ୍ୱାଦଶ', 'ଏକାଦଶ', 'ଇଣ୍ଟର', 'ପ୍ଲସ ଟୁ']),
   school: words(['school', 'class 9', 'class 10', 'class 8', '9th', '10th', 'matric', 'स्कूल', 'दसवीं', '10वीं', 'ସ୍କୁଲ', 'ଦଶମ', 'ମାଟ୍ରିକ'], { prefix: true }),
   passed: words(['pass', 'passed', 'paas', 'pas', 'पास', 'उत्तीर्ण', 'ପାସ', 'ପାସ୍'], { prefix: true }),
-  labourer: words(['labour', 'labor', 'labourer', 'mazdoor', 'majdoor', 'mazdur', 'majduri', 'daily wage', 'mistri', 'mulia', 'मजदूर', 'मज़दूर', 'मजदूरी',
+  labourer: words(['लेबर', 'दिहाड़ी', 'ଲେବର', 'ଦିନମଜୁରିଆ', 'labour', 'labor', 'labourer', 'mazdoor', 'majdoor', 'mazdur', 'majduri', 'daily wage', 'mistri', 'mulia', 'मजदूर', 'मज़दूर', 'मजदूरी',
     'ଶ୍ରମିକ', 'ମୂଲିଆ', 'ମଜୁରୀ'], { prefix: true }),
-  homemaker: words(['housewife', 'homemaker', 'grihini', 'gruhini', 'गृहिणी', 'ଗୃହିଣୀ']),
-  unemployed: words(['unemployed', 'no job', 'berozgar', 'berojgar', 'बेरोजगार', 'बेरोज़गार', 'ବେରୋଜଗାର']),
-  retired: words(['retired', 'pensioner', 'सेवानिवृत्त', 'रिटायर', 'ଅବସରପ୍ରାପ୍ତ', 'ଅବସର'], { prefix: true }),
+  homemaker: words(['हाउसवाइफ', 'ହାଉସୱାଇଫ', 'housewife', 'homemaker', 'grihini', 'gruhini', 'गृहिणी', 'ଗୃହିଣୀ']),
+  unemployed: words(['जॉबलेस', 'नौकरी नहीं', 'ବେକାର', 'unemployed', 'no job', 'berozgar', 'berojgar', 'बेरोजगार', 'बेरोज़गार', 'ବେରୋଜଗାର']),
+  retired: words(['रिटायर्ड', 'ରିଟାୟାର୍ଡ', 'retired', 'pensioner', 'सेवानिवृत्त', 'रिटायर', 'ଅବସରପ୍ରାପ୍ତ', 'ଅବସର'], { prefix: true }),
   elderly: words(['old', 'elderly', 'senior citizen', 'old age', 'budha', 'buddha', 'budhi', 'vriddh', 'briddha', 'बुजुर्ग', 'बुज़ुर्ग', 'बूढ़ा',
     'बूढ़ी', 'वृद्ध', 'ବୃଦ୍ଧ', 'ବୁଢ଼ା', 'ବୁଢ଼ୀ', 'ବୟସ୍କ']),
-  income: words(['income', 'earn', 'earning', 'earns', 'salary', 'kamai', 'kamaai', 'kamata', 'kamate', 'aay', 'rojgar', 'rozgar',
+  income: words(['इनकम', 'सैलरी', 'सेलरी', 'वेतन', 'पगार', 'कमा', 'ଇନକମ', 'ସାଲାରି', 'ଦରମା', 'ପଇସା ରୋଜଗାର', 'income', 'earn', 'earning', 'earns', 'salary', 'kamai', 'kamaai', 'kamata', 'kamate', 'aay', 'rojgar', 'rozgar',
     'tankha', 'आय', 'आमदनी', 'कमाई', 'कमाता', 'कमाते', 'तनख्वाह', 'ଆୟ', 'ରୋଜଗାର', 'ଉପାର୍ଜନ', 'ରୋଜଗାର'], { prefix: true }),
-  monthly: words(['month', 'monthly', 'per month', 'mahina', 'mahine', 'mahiney', 'masik', 'masika', 'maasik', 'mahina', 'महीना', 'महीने', 'मासिक',
+  monthly: words(['मंथली', 'मंथ', 'पर मंथ', 'माहवार', 'ମନ୍ଥଲି', 'ମାସରେ', 'month', 'monthly', 'per month', 'mahina', 'mahine', 'mahiney', 'masik', 'masika', 'maasik', 'mahina', 'महीना', 'महीने', 'मासिक',
     'प्रति माह', 'ମାସ', 'ମାସିକ', 'ମାସକୁ'], { prefix: true }),
-  ageWord: words(['age', 'aged', 'umar', 'umra', 'umr', 'bayas', 'bayasa', 'vayas', 'उम्र', 'आयु', 'ବୟସ'], { prefix: true }),
+  salary: words(['salary', 'tankha', 'tankhwa', 'pagar', 'सैलरी', 'सेलरी', 'वेतन', 'पगार', 'तनख्वाह', 'तनख़्वाह', 'ସାଲାରି', 'ଦରମା', 'ବେତନ']),
+  // Only unambiguous "per year" words: "saal ki" also means "years old".
+  yearly: words(['yearly', 'annual', 'annually', 'per year', 'a year', 'per annum', 'salana', 'saalana', 'barshika',
+    'सालाना', 'वार्षिक', 'ईयरली', 'प्रति वर्ष', 'ବାର୍ଷିକ', 'ବର୍ଷକୁ', 'ବର୍ଷକର'], { prefix: true }),
+  ageWord: words(['एज', 'ଏଜ୍', 'ଏଜ', 'age', 'aged', 'umar', 'umra', 'umr', 'bayas', 'bayasa', 'vayas', 'उम्र', 'आयु', 'ବୟସ'], { prefix: true }),
   marks: words(['marks', 'mark', 'number', 'nambar', 'numbers', 'anka', 'अंक', 'नंबर', 'ନମ୍ବର', 'ମାର୍କ'], { prefix: true }),
-  topic: words(['scheme', 'yojana', 'yojna', 'scholarship', 'pension', 'bhatta', 'vritti', 'chhatravritti', 'subsidy', 'benefit', 'government',
+  topic: words(['हॉस्पिटल', 'अस्पताल', 'ଇଲାଜ', 'ହସପିଟାଲ', 'ସ୍କିମ', 'स्कीम', 'स्कॉलरशिप', 'ସ୍କଲାରସିପ୍', 'scheme', 'yojana', 'yojna', 'scholarship', 'pension', 'bhatta', 'vritti', 'chhatravritti', 'subsidy', 'benefit', 'government',
     'sarkari', 'help', 'madad', 'sahayata', 'hospital', 'treatment', 'ilaj', 'health', 'insurance', 'bima', 'doctor',
     'योजना', 'छात्रवृत्ति', 'पेंशन', 'भत्ता', 'सरकारी', 'मदद', 'सहायता', 'अस्पताल', 'इलाज', 'बीमा', 'बीमारी',
     'ଯୋଜନା', 'ବୃତ୍ତି', 'ପେନସନ', 'ଭତ୍ତା', 'ସରକାରୀ', 'ସାହାଯ୍ୟ', 'ଡାକ୍ତରଖାନା', 'ଚିକିତ୍ସା', 'ବୀମା', 'ରୋଗ'], { prefix: true }),
@@ -224,6 +238,18 @@ function clauseAround(s, index) {
   return { text: left + right, start: index - left.length };
 }
 
+/**
+ * Convert an amount to a yearly figure using the words right around it:
+ * "per month" multiplies by 12; a salary is taken as monthly unless a
+ * "per year" word is there, because salaries in India are quoted per month.
+ */
+function toYearly(value, near) {
+  if (has(near, KW.yearly)) return value;
+  if (has(near, KW.monthly)) return value * 12;
+  if (has(near, KW.salary) && value < 100000) return value * 12;
+  return value;
+}
+
 function findIncome(s) {
   const candidates = [];
   for (const m of s.matchAll(LAKH_RE)) candidates.push({ value: Number(m[1]) * 100000 + (m[2] ? Number(m[2]) * 1000 : 0), index: m.index, len: m[0].length });
@@ -243,9 +269,7 @@ function findIncome(s) {
   // Prefer the amount whose clause mentions income; else the first one.
   const scored = candidates.map((c) => ({ ...c, clause: clauseAround(s, c.index).text }));
   const best = scored.find((c) => has(c.clause, KW.income)) || scored[0];
-  let value = best.value;
-  if (has(best.clause, KW.monthly)) value *= 12;
-  return Math.round(value);
+  return Math.round(toYearly(best.value, s.slice(Math.max(0, best.index - 30), best.index + best.len + 30)));
 }
 
 function findAge(s) {
@@ -361,7 +385,7 @@ export function parseText(text) {
 
 // Speech recognisers write English words in the chosen script ("yes" -> "यस" / "ୟେସ"),
 // so each word appears in Latin, Devanagari and Odia spellings.
-const YES = words(['yes', 'yeah', 'yep', 'yup', 'ya', 'yah', 'ha', 'haa', 'haan', 'han', 'hn', 'ji', 'ji haan', 'correct', 'right', 'true', 'sahi', 'thik', 'theek',
+const YES = words(['हं', 'yes', 'yeah', 'yep', 'yup', 'ya', 'yah', 'ha', 'haa', 'haan', 'han', 'hn', 'ji', 'ji haan', 'correct', 'right', 'true', 'sahi', 'thik', 'theek',
   'thik hai', 'ok', 'okay', 'bilkul', 'achha', 'hau', 'hoo', 'thik achhi', 'sure',
   'हाँ', 'हां', 'हा', 'हान', 'जी', 'जी हाँ', 'ठीक', 'सही', 'बिल्कुल', 'यस', 'येस', 'यस्', 'ओके', 'ओक', 'करेक्ट', 'राइट', 'हम्म',
   'ହଁ', 'ହାଁ', 'ହାଁ', 'ହାଂ', 'ହଉ', 'ହଉ', 'ଠିକ୍', 'ଠିକ', 'ହଁ ଠିକ୍', 'ସଠିକ୍', 'ୟେସ', 'ୟେସ୍', 'ୟେସ', 'ଏସ୍', 'ଓକେ', 'ଓକେ', 'କରେକ୍ଟ', 'ଜି']);
@@ -419,9 +443,8 @@ export function parseField(field, text) {
       const n = parseNumberLoose(text);
       if (n == null) return undefined;
       // A bare small number answering an income question is almost always lakh.
-      let v = n <= 20 ? n * 100000 : n < 1000 ? n * 1000 : n;
-      if (has(s, KW.monthly)) v *= 12;
-      return Math.round(v);
+      const v = n <= 20 ? n * 100000 : n < 1000 ? n * 1000 : n;
+      return Math.round(toYearly(v, s));
     }
     case 'class12_percentage': {
       if (full.class12_percentage != null) return full.class12_percentage;
@@ -462,4 +485,10 @@ export function parseField(field, text) {
     default:
       return undefined;
   }
+}
+
+/** True when a transcript is in Latin letters only (no Odia or Devanagari script). */
+export function isLatinOnly(text) {
+  const t = String(text);
+  return (t.match(/[a-z]/giu) || []).length >= 3 && !/[ऀ-ॿ଀-୿]/u.test(t);
 }
