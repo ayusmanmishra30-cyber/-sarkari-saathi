@@ -3,6 +3,12 @@
 
 function evalRule(rule, profile, hints = []) {
   if (rule.always) return { ok: true, reasons: [], missing: [] };
+  if (rule.all) {
+    const results = rule.all.map((r) => evalRule(r, profile, hints));
+    if (results.some((r) => r.ok === false)) return { ok: false, reasons: [], missing: [] };
+    if (results.some((r) => r.ok === null)) return { ok: null, reasons: [], missing: results.flatMap((r) => r.missing) };
+    return { ok: true, reasons: results.flatMap((r) => r.reasons), missing: [] };
+  }
   if (rule.any) {
     const results = rule.any.map((r) => evalRule(r, profile, hints));
     const hit = results.find((r) => r.ok === true);

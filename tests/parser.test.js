@@ -125,13 +125,15 @@ test('missing-field questions focus on relevant schemes', () => {
   assert.equal(nextMissingField(schemes, farmer, ['farmer'], ['owns_land', 'state']), 'age'); // for the PM-SYM pension
   // A 45-year-old farmer: land first, not marital status
   assert.equal(nextMissingField(schemes, { occupation: 'farmer', age: 45 }, ['farmer']), 'owns_land');
-  // A widow without age: ask age
-  assert.equal(nextMissingField(schemes, { marital_status: 'widow', bpl: true }), 'age');
-  // A 70-year-old BPL person is asked about widowhood (unless male), never about college
+  // A widow: state first (Madhu Babu Pension covers widows of any age), then age
+  assert.equal(nextMissingField(schemes, { marital_status: 'widow', bpl: true }), 'state');
+  assert.equal(nextMissingField(schemes, { marital_status: 'widow', bpl: true }, [], ['state']), 'age');
+  // A 70-year-old BPL person is asked about widowhood (unless male), then state; never about college
   const old = { age: 70, bpl: true, has_ration_card: true };
   assert.equal(nextMissingField(schemes, old), 'marital_status');
-  assert.equal(nextMissingField(schemes, { ...old, gender: 'male' }), null);
-  assert.equal(nextMissingField(schemes, old, [], ['marital_status']), null);
+  assert.equal(nextMissingField(schemes, { ...old, gender: 'male' }), 'state');
+  assert.equal(nextMissingField(schemes, old, [], ['marital_status']), 'state');
+  assert.notEqual(nextMissingField(schemes, old, [], ['marital_status', 'state']), 'student_level');
 });
 
 test('yes/no as written by Hindi and Odia speech recognisers', async () => {
@@ -218,4 +220,22 @@ test('new schemes: Subhadra, CM-KISAN, PM-SYM', () => {
 test('a 34-year-old homemaker is not asked about studies', () => {
   const p = { age: 34, gender: 'female', state: 'Odisha', annual_income: 100000, has_ration_card: true, occupation: 'homemaker' };
   assert.notEqual(nextMissingField(schemes, p, [], ['owns_land']), 'student_level');
+});
+
+test('Madhu Babu Pension, PM Ujjwala and PMAY-G', () => {
+  const S = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8')).schemes;
+  const ids = (txt) => { const { profile, hints } = parseText(txt); return matchSchemes(S, profile, hints).map((m) => m.scheme.id); };
+  // MBPY Rules 2026: 60+ with income up to ₹60,000, or a widow of any age; Odisha only
+  assert.ok(ids('I am 67 years old from Odisha, family income 40000').includes('madhu_babu_pension'));
+  assert.ok(!ids('I am 67 years old from Odisha, family income 2 lakh').includes('madhu_babu_pension'));
+  assert.ok(ids('मैं विधवा हूँ, ओडिशा से, उम्र 35').includes('madhu_babu_pension'));
+  assert.ok(!ids('I am a widow from Bihar, 35 years old').includes('madhu_babu_pension'));
+  // Ujjwala: adult woman, poor household, no LPG yet
+  assert.ok(ids('ମୁଁ ୪୦ ବର୍ଷର ମହିଳା। ଆମେ କଚ୍ଚା ଘରେ ରହୁ ଓ କାଠ ଚୁଲିରେ ରାନ୍ଧୁ। ଆମର BPL କାର୍ଡ ଅଛି।').includes('pm_ujjwala'));
+  assert.ok(!ids('I am a woman, 40 years old, we have a gas cylinder, BPL card').includes('pm_ujjwala'));
+  // PMAY-G: kutcha house or homeless, income within limit
+  assert.ok(ids('We live in a kutcha house, income 1 lakh').includes('pmay_gramin'));
+  assert.ok(!ids('We live in a pucca house, income 1 lakh').includes('pmay_gramin'));
+  assert.equal(parseField('has_lpg', 'nahi'), false);
+  assert.equal(parseField('house_type', 'ଘର ନାହିଁ'), 'none');
 });

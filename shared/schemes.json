@@ -686,6 +686,269 @@
           "where": "ଯେକୌଣସି CSC (କମନ୍ ସର୍ଭିସ୍ ସେଣ୍ଟର), କିମ୍ବା ଅନଲାଇନ୍ maandhan.in"
         }
       }
+    },
+    {
+      "id": "madhu_babu_pension",
+      "icon": "elderly",
+      "rules": [
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Odisha",
+          "reason": "odisha"
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "field": "age",
+                  "op": "gte",
+                  "value": 60,
+                  "reason": "age_min"
+                },
+                {
+                  "field": "annual_income",
+                  "op": "lte",
+                  "value": 60000,
+                  "reason": "income_within"
+                }
+              ]
+            },
+            {
+              "field": "marital_status",
+              "op": "eq",
+              "value": "widow",
+              "reason": "widow"
+            }
+          ]
+        }
+      ],
+      "hints": [
+        {
+          "field": "age",
+          "op": "gte",
+          "value": 55
+        },
+        {
+          "field": "marital_status",
+          "op": "eq",
+          "value": "widow"
+        },
+        {
+          "field": "_hint",
+          "op": "eq",
+          "value": "elderly"
+        }
+      ],
+      "source": "https://ssepd.odisha.gov.in/en/schemes-programmes/schemes/madhu-babu-pension-yojna-mbpy",
+      "text": {
+        "en": {
+          "name": "Madhu Babu Pension Yojana (Odisha)",
+          "benefit": "₹1,000 a month (₹3,500 from age 80), paid on the 15th of each month. For people aged 60+ whose family members each earn under ₹60,000 a year, and for widows of any age. Not if anyone in the family pays income tax or is a government servant, or if you already get another government pension.",
+          "documents": [
+            "Aadhaar card",
+            "Age proof",
+            "Income certificate from the Tahasildar (for old-age pension)",
+            "Husband’s death certificate (for widows)",
+            "Bank passbook",
+            "Proof that you live in Odisha"
+          ],
+          "where": "Online at upmp.odisha.gov.in, or at the block / district social security office, Jana Seva Kendra or Mo Seba Kendra"
+        },
+        "hi": {
+          "name": "मधु बाबू पेंशन योजना (ओडिशा)",
+          "benefit": "हर महीने ₹1,000 (80 साल से ₹3,500), हर महीने की 15 तारीख को। 60+ उम्र वालों के लिए जिनके परिवार में किसी की भी आय ₹60,000 सालाना से ज़्यादा नहीं, और किसी भी उम्र की विधवाओं के लिए। परिवार में कोई आयकर देता हो या सरकारी कर्मचारी हो, या आपको पहले से कोई सरकारी पेंशन मिलती हो, तो पात्र नहीं।",
+          "documents": [
+            "आधार कार्ड",
+            "उम्र का प्रमाण",
+            "तहसीलदार का आय प्रमाण पत्र (वृद्धावस्था पेंशन के लिए)",
+            "पति का मृत्यु प्रमाण पत्र (विधवा के लिए)",
+            "बैंक पासबुक",
+            "ओडिशा निवास का प्रमाण"
+          ],
+          "where": "ऑनलाइन upmp.odisha.gov.in, या ब्लॉक / ज़िला सामाजिक सुरक्षा कार्यालय, जन सेवा केंद्र या मो सेबा केंद्र"
+        },
+        "or": {
+          "name": "ମଧୁବାବୁ ପେନସନ ଯୋଜନା (ଓଡ଼ିଶା)",
+          "benefit": "ମାସକୁ ₹1,000 (80 ବର୍ଷରୁ ₹3,500), ପ୍ରତି ମାସ 15 ତାରିଖରେ। 60+ ବୟସ ଯାହାଙ୍କ ପରିବାରରେ କାହାର ଆୟ ବର୍ଷକୁ ₹60,000 ରୁ ଅଧିକ ନୁହେଁ, ଓ ଯେକୌଣସି ବୟସର ବିଧବାଙ୍କ ପାଇଁ। ପରିବାରରେ କେହି ଆୟକର ଦେଉଥିଲେ ବା ସରକାରୀ କର୍ମଚାରୀ ଥିଲେ, କିମ୍ବା ଆପଣ ଆଗରୁ ଅନ୍ୟ ସରକାରୀ ପେନସନ ପାଉଥିଲେ ପାଇବେ ନାହିଁ।",
+          "documents": [
+            "ଆଧାର କାର୍ଡ",
+            "ବୟସ ପ୍ରମାଣ",
+            "ତହସିଲଦାରଙ୍କ ଆୟ ପ୍ରମାଣପତ୍ର (ବାର୍ଦ୍ଧକ୍ୟ ଭତ୍ତା ପାଇଁ)",
+            "ସ୍ୱାମୀଙ୍କ ମୃତ୍ୟୁ ପ୍ରମାଣପତ୍ର (ବିଧବାଙ୍କ ପାଇଁ)",
+            "ବ୍ୟାଙ୍କ ପାସବୁକ୍",
+            "ଓଡ଼ିଶା ବାସିନ୍ଦା ପ୍ରମାଣ"
+          ],
+          "where": "ଅନଲାଇନ୍ upmp.odisha.gov.in, କିମ୍ବା ବ୍ଲକ୍ / ଜିଲ୍ଲା ସାମାଜିକ ସୁରକ୍ଷା ଅଫିସ୍, ଜନ ସେବା କେନ୍ଦ୍ର ବା ମୋ ସେବା କେନ୍ଦ୍ର"
+        }
+      }
+    },
+    {
+      "id": "pm_ujjwala",
+      "icon": "gas",
+      "rules": [
+        {
+          "field": "gender",
+          "op": "eq",
+          "value": "female",
+          "reason": "woman"
+        },
+        {
+          "field": "age",
+          "op": "gte",
+          "value": 18,
+          "reason": "age_over"
+        },
+        {
+          "field": "has_lpg",
+          "op": "eq",
+          "value": false,
+          "reason": "no_lpg"
+        },
+        {
+          "any": [
+            {
+              "field": "bpl",
+              "op": "eq",
+              "value": true,
+              "reason": "poor_household"
+            },
+            {
+              "field": "has_ration_card",
+              "op": "eq",
+              "value": true,
+              "reason": "poor_household"
+            },
+            {
+              "field": "category",
+              "op": "in",
+              "value": [
+                "sc",
+                "st"
+              ],
+              "reason": "poor_household"
+            }
+          ]
+        }
+      ],
+      "hints": [
+        {
+          "field": "has_lpg",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "skipIf": [
+        {
+          "field": "gender",
+          "op": "eq",
+          "value": "male"
+        }
+      ],
+      "source": "https://www.pmuy.gov.in/ujjwala2.html",
+      "text": {
+        "en": {
+          "name": "PM Ujjwala Yojana (free gas connection)",
+          "benefit": "A free LPG gas connection in the name of an adult woman of a poor household. Only if no one in the family already has an LPG connection.",
+          "documents": [
+            "Aadhaar card of the woman",
+            "Ration card (or a self-declaration of family members)",
+            "Bank passbook",
+            "Mobile number"
+          ],
+          "where": "Any LPG distributor (Indane, HP or Bharat Gas), a CSC, or online at pmuy.gov.in"
+        },
+        "hi": {
+          "name": "पीएम उज्ज्वला योजना (मुफ़्त गैस कनेक्शन)",
+          "benefit": "गरीब परिवार की वयस्क महिला के नाम पर मुफ़्त एलपीजी गैस कनेक्शन। तभी, जब परिवार में किसी के पास पहले से एलपीजी कनेक्शन न हो।",
+          "documents": [
+            "महिला का आधार कार्ड",
+            "राशन कार्ड (या परिवार के सदस्यों की स्व-घोषणा)",
+            "बैंक पासबुक",
+            "मोबाइल नंबर"
+          ],
+          "where": "कोई भी एलपीजी वितरक (इंडेन, एचपी या भारत गैस), CSC, या ऑनलाइन pmuy.gov.in"
+        },
+        "or": {
+          "name": "ପିଏମ୍ ଉଜ୍ଜ୍ୱଳା ଯୋଜନା (ମାଗଣା ଗ୍ୟାସ କନେକ୍ସନ)",
+          "benefit": "ଗରିବ ପରିବାରର ବୟସ୍କା ମହିଳାଙ୍କ ନାମରେ ମାଗଣା LPG ଗ୍ୟାସ କନେକ୍ସନ। କେବଳ ଯଦି ପରିବାରରେ କାହାର ଆଗରୁ LPG କନେକ୍ସନ ନାହିଁ।",
+          "documents": [
+            "ମହିଳାଙ୍କ ଆଧାର କାର୍ଡ",
+            "ରାସନ କାର୍ଡ (କିମ୍ବା ପରିବାର ସଦସ୍ୟଙ୍କ ସ୍ୱ-ଘୋଷଣା)",
+            "ବ୍ୟାଙ୍କ ପାସବୁକ୍",
+            "ମୋବାଇଲ୍ ନମ୍ବର"
+          ],
+          "where": "ଯେକୌଣସି LPG ବିତରକ (ଇଣ୍ଡେନ୍, HP ବା ଭାରତ ଗ୍ୟାସ), CSC, କିମ୍ବା ଅନଲାଇନ୍ pmuy.gov.in"
+        }
+      }
+    },
+    {
+      "id": "pmay_gramin",
+      "icon": "house",
+      "rules": [
+        {
+          "field": "house_type",
+          "op": "in",
+          "value": [
+            "kutcha",
+            "none"
+          ],
+          "reason": "kutcha_house"
+        },
+        {
+          "field": "annual_income",
+          "op": "lte",
+          "value": 180000,
+          "reason": "income_within"
+        }
+      ],
+      "hints": [
+        {
+          "field": "house_type",
+          "op": "in",
+          "value": [
+            "kutcha",
+            "none"
+          ]
+        }
+      ],
+      "source": "https://pmayg.nic.in",
+      "text": {
+        "en": {
+          "name": "PM Awas Yojana – Gramin (village housing)",
+          "benefit": "Help to build a pucca house in a village: ₹1.2 lakh (₹1.3 lakh in hilly and difficult areas), paid to your bank account in instalments. Not if any family member earns over ₹15,000 a month, pays income tax or is a government employee.",
+          "documents": [
+            "Aadhaar card",
+            "Bank passbook",
+            "MGNREGA job card",
+            "Mobile number"
+          ],
+          "where": "Gram Panchayat or block office (your name must be in the Awaas+ survey list)"
+        },
+        "hi": {
+          "name": "पीएम आवास योजना – ग्रामीण (गाँव में घर)",
+          "benefit": "गाँव में पक्का घर बनाने के लिए ₹1.2 लाख (पहाड़ी और कठिन इलाकों में ₹1.3 लाख), किस्तों में बैंक खाते में। परिवार में कोई ₹15,000 महीने से ज़्यादा कमाता हो, आयकर देता हो या सरकारी कर्मचारी हो, तो पात्र नहीं।",
+          "documents": [
+            "आधार कार्ड",
+            "बैंक पासबुक",
+            "मनरेगा जॉब कार्ड",
+            "मोबाइल नंबर"
+          ],
+          "where": "ग्राम पंचायत या ब्लॉक कार्यालय (आपका नाम आवास+ सर्वे सूची में होना चाहिए)"
+        },
+        "or": {
+          "name": "ପିଏମ୍ ଆବାସ ଯୋଜନା – ଗ୍ରାମୀଣ (ଗାଁରେ ଘର)",
+          "benefit": "ଗାଁରେ ପକ୍କା ଘର ତିଆରି ପାଇଁ ₹1.2 ଲକ୍ଷ (ପାହାଡ଼ିଆ ଓ ଦୁର୍ଗମ ଅଞ୍ଚଳରେ ₹1.3 ଲକ୍ଷ), କିସ୍ତିରେ ବ୍ୟାଙ୍କ ଖାତାକୁ। ପରିବାରରେ କେହି ମାସକୁ ₹15,000 ରୁ ଅଧିକ ରୋଜଗାର କରୁଥିଲେ, ଆୟକର ଦେଉଥିଲେ ବା ସରକାରୀ କର୍ମଚାରୀ ଥିଲେ ପାଇବେ ନାହିଁ।",
+          "documents": [
+            "ଆଧାର କାର୍ଡ",
+            "ବ୍ୟାଙ୍କ ପାସବୁକ୍",
+            "ମନରେଗା ଜବ୍ କାର୍ଡ",
+            "ମୋବାଇଲ୍ ନମ୍ବର"
+          ],
+          "where": "ଗ୍ରାମ ପଞ୍ଚାୟତ ବା ବ୍ଲକ୍ ଅଫିସ୍ (ଆପଣଙ୍କ ନାମ ଆବାସ+ ସର୍ଭେ ତାଲିକାରେ ଥିବା ଦରକାର)"
+        }
+      }
     }
   ]
 }

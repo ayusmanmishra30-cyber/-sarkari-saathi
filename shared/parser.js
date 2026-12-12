@@ -6,6 +6,7 @@ import { odiaToDevanagari } from './transliterate.js';
 export const FIELDS = [
   'age', 'gender', 'state', 'category', 'annual_income', 'marital_status', 'occupation',
   'bpl', 'has_ration_card', 'owns_land', 'student_level', 'class12_percentage',
+  'has_lpg', 'house_type',
 ];
 
 export const ENUMS = {
@@ -14,8 +15,9 @@ export const ENUMS = {
   marital_status: ['single', 'married', 'widow'],
   occupation: ['student', 'farmer', 'labourer', 'homemaker', 'unemployed', 'retired', 'other'],
   student_level: ['school', 'class11_12', 'college', 'none'],
+  house_type: ['kutcha', 'pucca', 'none'],
 };
-export const BOOLEAN_FIELDS = ['bpl', 'has_ration_card', 'owns_land'];
+export const BOOLEAN_FIELDS = ['bpl', 'has_ration_card', 'owns_land', 'has_lpg'];
 export const NUMBER_FIELDS = ['age', 'annual_income', 'class12_percentage'];
 
 // ---------------------------------------------------------------------------
@@ -144,6 +146,14 @@ const KW = {
   bpl: words(['bpl', 'b.p.l', 'b p l', 'below poverty', 'garibi rekha', 'gareebi rekha', 'बीपीएल', 'बी पी एल', 'गरीबी रेखा', 'ବିପିଏଲ', 'ବି ପି ଏଲ',
     'ଦାରିଦ୍ର୍ୟ ସୀମା', 'antyodaya', 'अंत्योदय', 'ଅନ୍ତ୍ୟୋଦୟ'], { prefix: true }),
   apl: words(['apl', 'above poverty', 'एपीएल', 'ଏପିଏଲ']),
+  lpg: words(['lpg', 'gas connection', 'gas cylinder', 'cylinder', 'silinder', 'cooking gas', 'gas chulha', 'ujjwala', 'एलपीजी', 'गैस कनेक्शन', 'गैस सिलेंडर', 'सिलेंडर', 'सिलिंडर', 'रसोई गैस', 'उज्ज्वला',
+    'ଗ୍ୟାସ', 'ଗ୍ୟାସ କନେକ୍ସନ', 'ସିଲିଣ୍ଡର', 'ଉଜ୍ଜ୍ୱଳା']),
+  // Cooking on wood or a mud stove means no LPG connection.
+  woodFire: words(['wood fire', 'firewood', 'chulha', 'chulhe', 'lakdi', 'lakri', 'kath', 'chuli', 'चूल्हा', 'चूल्हे', 'लकड़ी', 'लकडी', 'ଚୁଲି', 'ଚୁଲିରେ', 'କାଠ', 'କାଠରେ']),
+  kutcha: words(['kutcha', 'kuccha', 'kachcha', 'kacha', 'kaccha', 'mud house', 'thatched', 'hut', 'jhopdi', 'jhopri', 'kuchha ghar', 'mati ghar', 'kudia',
+    'कच्चा', 'कच्चे', 'मिट्टी का घर', 'झोपड़ी', 'झोपडी', 'ଝାଟିମାଟି', 'କଞ୍ଚା', 'କଚ୍ଚା', 'ମାଟି ଘର', 'କୁଡ଼ିଆ']),
+  pucca: words(['pucca', 'pakka', 'pakka ghar', 'brick house', 'cement house', 'पक्का', 'पक्के', 'ପକ୍କା', 'ପକ୍କା ଘର']),
+  homeless: words(['homeless', 'no house', 'ghar nahi', 'ghar nahin', 'beghar', 'बेघर', 'घर नहीं', 'ଘର ନାହିଁ', 'ଘରହୀନ']),
   ration: words(['ration', 'rashan', 'raashan', 'राशन', 'ରାସନ', 'ରାଶନ', 'ରାସନ୍'], { prefix: true }),
   land: words(['लैंड', 'एकर', 'ଲ୍ୟାଣ୍ଡ', 'ଲାଣ୍ଡ', 'ଏକର୍', 'land', 'farmland', 'jami', 'jamin', 'jameen', 'zameen', 'zamin', 'acre', 'acres', 'ekad', 'ekar', 'guntha', 'bigha', 'khet',
     'जमीन', 'ज़मीन', 'खेत', 'एकड़', 'एकड', 'बीघा', 'ଜମି', 'ଏକର', 'ଗୁଣ୍ଠ', 'ବିଘା'], { prefix: true }),
@@ -358,6 +368,14 @@ export function parseText(text) {
   const land = find(s, KW.land);
   if (land) p.owns_land = !land.negated;
 
+  // Cooking gas and housing
+  const lpg = find(s, KW.lpg);
+  if (lpg) p.has_lpg = !lpg.negated;
+  else if (has(s, KW.woodFire)) p.has_lpg = false;
+  if (has(s, KW.homeless)) p.house_type = 'none';
+  else if (has(s, KW.kutcha)) p.house_type = 'kutcha';
+  else if (has(s, KW.pucca)) p.house_type = 'pucca';
+
   // Occupation and studies
   const college = find(s, KW.college);
   const c1112 = find(s, KW.class1112);
@@ -453,7 +471,7 @@ export function parseField(field, text) {
       const n = parseNumberLoose(text);
       return n != null && n > 0 && n <= 100 ? n : undefined;
     }
-    case 'bpl': case 'has_ration_card': case 'owns_land': {
+    case 'bpl': case 'has_ration_card': case 'owns_land': case 'has_lpg': {
       const yn = parseYesNo(text);
       if (yn != null) return yn;
       if (full[field] != null) return full[field];
@@ -484,6 +502,8 @@ export function parseField(field, text) {
       return full.occupation || (s.length > 1 ? 'other' : undefined);
     case 'state':
       return full.state || undefined;
+    case 'house_type':
+      return full.house_type || undefined;
     default:
       return undefined;
   }
