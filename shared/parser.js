@@ -88,6 +88,20 @@ const NUMBER_WORDS = {
   80: ['eighty', 'assi', 'asi', 'ashi', 'अस्सी', 'ଅଶୀ'],
   90: ['ninety', 'nabbe', 'nabe', 'नब्बे', 'ନବେ'],
 };
+// Hindi 11-99 are irregular ("बाईस" = 22, "पचासी" = 85); speech recognition
+// usually writes digits, but not always, and people type them too.
+const HINDI_NUMBERS = {
+  11: 'ग्यारह', 12: 'बारह', 13: 'तेरह', 14: 'चौदह', 15: 'पंद्रह पन्द्रह', 16: 'सोलह', 17: 'सत्रह', 18: 'अठारह', 19: 'उन्नीस',
+  21: 'इक्कीस', 22: 'बाईस बाइस', 23: 'तेईस तेइस', 24: 'चौबीस', 26: 'छब्बीस', 27: 'सत्ताईस सत्ताइस', 28: 'अट्ठाईस अट्ठाइस अठाईस', 29: 'उनतीस उन्तीस',
+  31: 'इकतीस इकत्तीस', 32: 'बत्तीस', 33: 'तैंतीस तेंतीस', 34: 'चौंतीस', 35: 'पैंतीस', 36: 'छत्तीस', 37: 'सैंतीस', 38: 'अड़तीस अडतीस', 39: 'उनतालीस उनचालीस',
+  41: 'इकतालीस', 42: 'बयालीस', 43: 'तैंतालीस', 44: 'चवालीस चौवालीस', 45: 'पैंतालीस', 46: 'छियालीस', 47: 'सैंतालीस', 48: 'अड़तालीस अडतालीस', 49: 'उनचास',
+  51: 'इक्यावन', 52: 'बावन', 53: 'तिरपन', 54: 'चौवन', 55: 'पचपन', 56: 'छप्पन', 57: 'सत्तावन', 58: 'अट्ठावन', 59: 'उनसठ',
+  61: 'इकसठ', 62: 'बासठ', 63: 'तिरसठ', 64: 'चौंसठ', 65: 'पैंसठ', 66: 'छियासठ', 67: 'सड़सठ सडसठ', 68: 'अड़सठ अडसठ', 69: 'उनहत्तर',
+  71: 'इकहत्तर', 72: 'बहत्तर', 73: 'तिहत्तर', 74: 'चौहत्तर', 75: 'पचहत्तर', 76: 'छिहत्तर', 77: 'सतहत्तर', 78: 'अठहत्तर', 79: 'उन्यासी उनासी',
+  81: 'इक्यासी', 82: 'बयासी', 83: 'तिरासी', 84: 'चौरासी', 85: 'पचासी', 86: 'छियासी', 87: 'सत्तासी', 88: 'अट्ठासी अठासी', 89: 'नवासी',
+  91: 'इक्यानवे', 92: 'बानवे', 93: 'तिरानवे', 94: 'चौरानवे', 95: 'पचानवे पंचानवे', 96: 'छियानवे', 97: 'सत्तानवे', 98: 'अट्ठानवे', 99: 'निन्यानवे',
+};
+for (const [n, list] of Object.entries(HINDI_NUMBERS)) NUMBER_WORDS[n] = [...(NUMBER_WORDS[n] || []), ...list.split(' ')];
 const HALF_PLUS = ['sadhe', 'saadhe', 'sare', 'saade', 'साढ़े', 'साढे', 'ସାଢ଼େ', 'ସାଢେ'];
 // Odia number and unit words also match their Devanagari spelling (see withDevanagari).
 for (const k of Object.keys(UNIT_WORDS)) UNIT_WORDS[k] = withDevanagari(UNIT_WORDS[k]);
@@ -450,10 +464,19 @@ export function parseYesNo(text) {
  * at least 4 words, nearly all of which appear in what the app last said.
  * Short replies such as "yes" are never treated as echo.
  */
-export function isEcho(heard, lastSpoken) {
+const CLASS_NAME = /(?:1[0-2]|१[०-२]|୧[୦-୨])\s*(?:वीं|वी|th|ଶ|ଦଶ)|(?:class|कक्षा|କ୍ଲାସ|ଶ୍ରେଣୀ)\s*\d+|बारहवीं|ग्यारहवीं|दसवीं|plus\s*(?:two|2)|\+\s*2/giu;
+
+/** `shortFragments: false` for commands, whose words also appear in the spoken help. */
+export function isEcho(heard, lastSpoken, { shortFragments = true } = {}) {
   const tokens = (s) => normalize(s).split(/[^\p{L}\p{M}\d]+/u).filter(Boolean);
   const heardWords = tokens(heard);
-  if (heardWords.length < 4 || !lastSpoken) return false;
+  if (!lastSpoken) return false;
+  // A short fragment (2-3 words) that appears word for word in what the app just
+  // said is the tail of its own voice. One word ("हाँ") is never treated as echo.
+  if (shortFragments && heardWords.length >= 2 && heardWords.length < 4) {
+    return ` ${tokens(lastSpoken).join(' ')} `.includes(` ${heardWords.join(' ')} `);
+  }
+  if (heardWords.length < 4) return false;
   const said = new Set(tokens(lastSpoken));
   const overlap = heardWords.filter((w) => said.has(w)).length / heardWords.length;
   return overlap >= 0.8;
@@ -486,7 +509,9 @@ export function parseField(field, text) {
     }
     case 'class12_percentage': {
       if (full.class12_percentage != null) return full.class12_percentage;
-      const n = parseNumberLoose(text);
+      // "12वीं" / "12th" names the class, not the marks (it is also how the question
+      // starts, so the mic catching the app's own voice must not read as 12%).
+      const n = parseNumberLoose(normalize(text).replace(CLASS_NAME, ' '));
       return n != null && n > 0 && n <= 100 ? n : undefined;
     }
     case 'bpl': case 'has_ration_card': case 'owns_land': case 'has_lpg': {

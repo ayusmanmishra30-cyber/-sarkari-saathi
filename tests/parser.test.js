@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseText, parseField, parseYesNo } from '../shared/parser.js';
+import { parseText, parseField, parseYesNo, isEcho } from '../shared/parser.js';
 import { matchSchemes, nextMissingField } from '../shared/match.js';
 
 const { schemes } = JSON.parse(readFileSync(new URL('../shared/schemes.json', import.meta.url), 'utf8'));
@@ -91,7 +91,9 @@ test('yes / no', () => {
 test('follow-up field answers', () => {
   assert.equal(parseField('age', '65'), 65);
   assert.equal(parseField('age', 'sixty five'), 65);
-  assert.equal(parseField('age', 'पैंसठ साल'), undefined); // unsupported word -> asks again
+  assert.equal(parseField('age', 'पैंसठ साल'), 65); // Hindi 11-99 number words
+  assert.equal(parseField('class12_percentage', 'पचासी प्रतिशत'), 85);
+  assert.equal(parseText('मैं बाईस साल का हूँ').profile.age, 22);
   assert.equal(parseField('age', '65 साल'), 65);
   assert.equal(parseField('annual_income', 'dui lakh'), 200000);
   assert.equal(parseField('annual_income', '2'), 200000);
@@ -346,4 +348,14 @@ test('"say that again" / "start over" while a question is being asked', async ()
   for (const x of ['फिर से शुरू करो', 'नया शुरू', 'start over', 'restart', 'ନୂଆ ଆରମ୍ଭ', 'नए सिरे से']) assert.equal(cc(x), 'restart', x);
   // Answers stay answers.
   for (const x of ['45', 'हाँ', 'नहीं', 'मेरी उम्र फिर से बताऊँ तो 45 है', 'I am a farmer', 'पता नहीं']) assert.equal(cc(x), null, x);
+});
+
+test('the app hearing its own question is not an answer', () => {
+  const q = '12वीं में आपके कितने प्रतिशत अंक आए थे?';
+  assert.equal(parseField('class12_percentage', '12वीं में'), undefined); // the class, not the marks
+  assert.equal(parseField('class12_percentage', '12वीं में 85 प्रतिशत'), 85);
+  assert.equal(isEcho('12वीं में', q), true);
+  assert.equal(isEcho('85 प्रतिशत', q), false);
+  assert.equal(isEcho('हाँ', 'हाँ या नहीं बोलिए।'), false); // one word is always an answer
+  assert.equal(isEcho('नया शुरू', 'आप “नया शुरू” भी बोल सकते हैं।', { shortFragments: false }), false); // commands
 });
