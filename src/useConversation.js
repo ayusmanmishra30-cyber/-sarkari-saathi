@@ -6,7 +6,7 @@ import { fixLine, reasonLines, spokenSummary, spokenValue } from '../shared/form
 import schemeData from '../shared/schemes.json';
 import * as voice from './lib/voice.js';
 import { odiaToDevanagari } from '../shared/transliterate.js';
-import { parseCommand } from '../shared/commands.js';
+import { parseCommand, parseConversationCommand } from '../shared/commands.js';
 import { extractProfile } from './lib/api.js';
 
 export const SCHEMES = schemeData.schemes;
@@ -155,6 +155,15 @@ export function useConversation() {
       speakNext = null;
       const auto = voice.canRecognise && failures < 2 && !micBlockedRef.current;
       const r = await step(id, getInput(auto));
+      // "Say that again" / "start over" work at every question, by voice or typed.
+      const said = r.kind === 'text' || (r.kind === 'voice' && r.status === 'ok') ? r.text : null;
+      const conv = said && !(r.kind === 'voice' && isEcho(said, lastSpokenRef.current)) ? parseConversationCommand(said) : null;
+      if (conv === 'restart') { start(); throw CANCELLED; }
+      if (conv === 'repeat') {
+        setTranscript(said);
+        speakNext = prompt || ((L) => t(L, 'say.askAgain'));
+        continue;
+      }
       if (r.kind === 'text' || r.kind === 'choice') { setChoices(null); awaitingRef.current = false; return r; }
       switch (r.status) {
         case 'ok':
@@ -273,14 +282,10 @@ export function useConversation() {
     setChoices(null);
     setTranscript(''); // the last answer belongs to the conversation, not the command panel
     if (!matches.length) {
-      if (almost.length) {
-        await say(id, (L) => t(L, 'almost.noneYet'));
-        await readAlmost(id, almost);
-      } else {
-        await say(id, (L) => t(L, 'say.noMatch', {
-          situations: Object.values(t(L, 'situations')).join(', '),
-        }));
-      }
+      await readNoMatch(id, almost);
+      // Still listen, so "start over" / "repeat" work here too.
+      if (voice.canRecognise && !micBlockedRef.current) await say(id, (L) => t(L, 'say.noMatchCommands'));
+      await commandLoop(id, [], ctx.profile, false, null, () => readNoMatch(id, almost));
       return;
     }
     await say(id, (L) => (matches.length === 1 ? t(L, 'say.resultsIntroOne') : t(L, 'say.resultsIntro', { n: matches.length })));
@@ -291,6 +296,18 @@ export function useConversation() {
       await readAlmost(id, almost);
     }
     await commandLoop(id, matches, ctx.profile, true);
+  };
+
+  /** Nothing matched: say which schemes are close, or which situations the prototype covers. */
+  const readNoMatch = async (id, almost) => {
+    if (almost.length) {
+      await say(id, (L) => t(L, 'almost.noneYet'));
+      await readAlmost(id, almost);
+    } else {
+      await say(id, (L) => t(L, 'say.noMatch', {
+        situations: Object.values(t(L, 'situations')).join(', '),
+      }));
+    }
   };
 
   /** "Old Age Pension. You can apply from age 60, in 5 years." for each near miss. */
@@ -320,7 +337,7 @@ export function useConversation() {
    * screen send the same commands (`first`). Ends quietly after three silences; the
    * "Speak a command" button starts it again.
    */
-  const commandLoop = async (id, matches, profile, withHelp, first = null) => {
+  const commandLoop = async (id, matches, profile, withHelp, first = null, readList = null) => {
     const listening = voice.canRecognise && !micBlockedRef.current;
     if (withHelp && listening) await say(id, (L) => t(L, 'say.commandsHelp'));
     const readCard = async (i) => {
@@ -339,7 +356,8 @@ export function useConversation() {
           else await say(id, (L) => t(L, 'say.noMoreCards'));
           return true;
         case 'repeat':
-          if (current >= 0) await readCard(current);
+          if (current >= 0 && matches[current]) await readCard(current);
+          else if (readList) await readList();
           else await readShortList(id, matches);
           return true;
         case 'summary': setResultsModal('summary'); await say(id, (L) => t(L, 'say.summaryShown')); return true;
@@ -510,13 +528,14 @@ export function useConversation() {
    * and then keep listening for the next one.
    */
   const listenCommands = (type = null) => {
-    if (!results?.matches?.length) return;
+    if (!results) return;
     if (type === 'restart') { start(); return; }
+    const readList = results.matches.length ? null : () => readNoMatch(runRef.current, results.almost || []);
     reset();
     micBlockedRef.current = false;
     const id = runRef.current;
     const first = typeof type === 'string' ? { type } : null;
-    commandLoop(id, results.matches, results.profile, false, first).catch((err) => { if (err !== CANCELLED) console.error(err); });
+    commandLoop(id, results.matches, results.profile, false, first, readList).catch((err) => { if (err !== CANCELLED) console.error(err); });
   };
 
   const stopSpeaking = () => { runRef.current += 1; voice.cancelSpeech(); voice.stopListening(true); setStatus('idle'); setActiveCard(null); };

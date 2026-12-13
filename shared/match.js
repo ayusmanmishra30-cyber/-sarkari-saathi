@@ -84,6 +84,9 @@ export function nextMissingField(schemes, profile, hints = [], alreadyAsked = []
 
 const OBTAINABLE = ['bpl', 'has_ration_card'];
 const MAX_YEARS_AHEAD = 10;
+// Above this family income a BPL or ration card is not a realistic suggestion
+// (an approximation: card rules differ by state).
+const MAX_INCOME_FOR_CARD = 300000;
 
 /** For a rule that evaluates false: { type: 'age', at, years } | { type: 'get', fields } | null. */
 function fixFor(rule, profile, hints) {
@@ -105,7 +108,8 @@ function fixFor(rule, profile, hints) {
     const years = min != null ? min - profile.age : 0;
     return years > 0 && years <= MAX_YEARS_AHEAD ? { type: 'age', at: min, years } : null;
   }
-  if (OBTAINABLE.includes(rule.field) && rule.op === 'eq' && rule.value === true && profile[rule.field] === false) {
+  if (OBTAINABLE.includes(rule.field) && rule.op === 'eq' && rule.value === true && profile[rule.field] === false
+    && !(profile.annual_income > MAX_INCOME_FOR_CARD)) {
     return { type: 'get', fields: [rule.field] };
   }
   return null;

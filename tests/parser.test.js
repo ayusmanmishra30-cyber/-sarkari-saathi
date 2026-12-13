@@ -323,6 +323,8 @@ test('"almost eligible": one changeable rule away (age soon, or a card to get)',
   assert.deepEqual(ids(woman65), ['pm_jay', 'old_age_pension']);
   assert.match(fixLine(nearMisses(S, woman65)[0].fix, 'en'), /ration card or a BPL card/);
 
+  // No card suggestions for a well-off family.
+  assert.deepEqual(ids({ ...woman65, annual_income: 1000000 }), []);
   // Within 10 years only; never for income, state or gender; unknowns are not guessed.
   assert.deepEqual(ids({ age: 45, gender: 'male', bpl: true }), []);
   assert.deepEqual(ids({ age: 30, gender: 'male', annual_income: 900000, bpl: false, state: 'Odisha', house_type: 'pucca' }).filter((x) => x !== 'pm_jay'), []);
@@ -336,4 +338,12 @@ test('"आदमी" / "mard" / "ମରଦ" mean male', () => {
   assert.equal(parseText('मैं 55 साल का आदमी हूँ').profile.gender, 'male');
   assert.equal(parseText('main ek mard hoon').profile.gender, 'male');
   assert.equal(parseText('ମୁଁ ଜଣେ ମରଦ').profile.gender, 'male');
+});
+
+test('"say that again" / "start over" while a question is being asked', async () => {
+  const { parseConversationCommand: cc } = await import('../shared/commands.js');
+  for (const x of ['क्या आप दोबारा बोल सकते हैं', 'दोबारा बोलिए', 'फिर से बोलो', 'समझ नहीं आया', 'say that again', 'repeat', 'ପୁଣି କୁହନ୍ତୁ', 'ବୁଝିପାରିଲି ନାହିଁ', 'एक बार फिर बोलिए']) assert.equal(cc(x), 'repeat', x);
+  for (const x of ['फिर से शुरू करो', 'नया शुरू', 'start over', 'restart', 'ନୂଆ ଆରମ୍ଭ', 'नए सिरे से']) assert.equal(cc(x), 'restart', x);
+  // Answers stay answers.
+  for (const x of ['45', 'हाँ', 'नहीं', 'मेरी उम्र फिर से बताऊँ तो 45 है', 'I am a farmer', 'पता नहीं']) assert.equal(cc(x), null, x);
 });

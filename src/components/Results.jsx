@@ -67,6 +67,32 @@ function SchemeCard({ match, number, profile, lang, active, onReplay, onStop }) 
   );
 }
 
+/** "Speak a command" plus the same commands as buttons. */
+function CommandPanel({ c, lang, chips }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-3xl border-2 border-brand/30 bg-brand-light/40 p-4" aria-label={t(lang, 'ui.speakCommand')}>
+      {c.canRecognise && (
+        <>
+          <button type="button" className={c.status === 'listening' ? 'btn-outline animate-pulse' : 'btn-primary'} onClick={c.status === 'listening' ? c.stopSpeaking : () => c.listenCommands()}>
+            {c.status === 'listening' ? <Square size={26} aria-hidden /> : <Mic size={26} aria-hidden />}
+            {c.status === 'listening' ? t(lang, 'ui.listening') : t(lang, 'ui.speakCommand')}
+          </button>
+          <p className="text-slate-700">{t(lang, 'ui.commandHint')}</p>
+          {c.transcript && <p className="text-xl font-semibold text-slate-900" aria-live="polite">“{c.transcript}”</p>}
+        </>
+      )}
+      {/* The same commands by tap: what you can say, shown as buttons. */}
+      <div className="grid grid-cols-2 gap-2">
+        {chips.map(({ type, Icon }) => (
+          <button key={type} type="button" className="btn-outline px-3" onClick={() => c.listenCommands(type)}>
+            <Icon size={24} aria-hidden /> {t(lang, `ui.commandChips.${type}`)}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** A scheme the person is one changeable step away from (age soon, or a card to get). */
 function AlmostCard({ item, lang, active }) {
   const txt = schemeText(item.scheme, lang);
@@ -115,6 +141,7 @@ export default function Results({ c }) {
       <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-5 pb-10 pt-6">
         <h1 className="text-3xl font-bold text-brand">{t(lang, 'ui.noMatchTitle')}</h1>
         <AlmostSection almost={results?.almost} lang={lang} activeCard={c.activeCard} />
+        <CommandPanel c={c} lang={lang} chips={COMMAND_CHIPS.filter((x) => x.type === 'repeat' || x.type === 'restart')} />
         <p className="text-xl">{t(lang, 'ui.noMatchBody')}</p>
         <ul className="flex flex-col gap-3">
           {Object.keys(t(lang, 'situations')).map((key) => {
@@ -150,26 +177,7 @@ export default function Results({ c }) {
         {matches.length === 1 ? t(lang, 'ui.resultsTitleOne') : t(lang, 'ui.resultsTitle', { n: matches.length })}
       </h1>
 
-      <section className="flex flex-col gap-3 rounded-3xl border-2 border-brand/30 bg-brand-light/40 p-4" aria-label={t(lang, 'ui.speakCommand')}>
-        {c.canRecognise && (
-          <>
-            <button type="button" className={c.status === 'listening' ? 'btn-outline animate-pulse' : 'btn-primary'} onClick={c.status === 'listening' ? c.stopSpeaking : () => c.listenCommands()}>
-              {c.status === 'listening' ? <Square size={26} aria-hidden /> : <Mic size={26} aria-hidden />}
-              {c.status === 'listening' ? t(lang, 'ui.listening') : t(lang, 'ui.speakCommand')}
-            </button>
-            <p className="text-slate-700">{t(lang, 'ui.commandHint')}</p>
-            {c.transcript && <p className="text-xl font-semibold text-slate-900" aria-live="polite">“{c.transcript}”</p>}
-          </>
-        )}
-        {/* The same commands by tap: what you can say, shown as buttons. */}
-        <div className="grid grid-cols-2 gap-2">
-          {COMMAND_CHIPS.map(({ type, Icon }) => (
-            <button key={type} type="button" className="btn-outline px-3" onClick={() => c.listenCommands(type)}>
-              <Icon size={24} aria-hidden /> {t(lang, `ui.commandChips.${type}`)}
-            </button>
-          ))}
-        </div>
-      </section>
+      <CommandPanel c={c} lang={lang} chips={COMMAND_CHIPS} />
 
       {matches.map((m, i) => (
         <SchemeCard

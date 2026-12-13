@@ -1,7 +1,7 @@
 // Voice commands on the results screen, in Odia, Hindi and English (native script
 // or romanised). parseCommand turns a transcript into one action, or null.
 
-import { normalize } from './parser.js';
+import { normalize, parseText } from './parser.js';
 import { odiaToDevanagari } from './transliterate.js';
 
 const B = '\\p{L}\\p{M}\\d';
@@ -15,13 +15,14 @@ function words(list) {
 
 const KW = {
   restart: words(['start over', 'start again', 'restart', 'new search', 'shuru se', 'naya shuru', 'phir se shuru', 'fir se shuru',
-    'नया शुरू', 'शुरू से', 'फिर से शुरू', 'दोबारा शुरू', 'ନୂଆ ଆରମ୍ଭ', 'ପୁଣି ଆରମ୍ଭ', 'ଆରମ୍ଭରୁ', 'nua arambha', 'रीस्टार्ट', 'रिस्टार्ट', 'स्टार्ट ओवर', 'नई शुरुआत', 'ରିଷ୍ଟାର୍ଟ', 'ଷ୍ଟାର୍ଟ ଓଭର']),
+    'नया शुरू', 'शुरू से', 'फिर से शुरू', 'दोबारा शुरू', 'ନୂଆ ଆରମ୍ଭ', 'ପୁଣି ଆରମ୍ଭ', 'ଆରମ୍ଭରୁ', 'nua arambha', 'रीस्टार्ट', 'रिस्टार्ट', 'स्टार्ट ओवर', 'नई शुरुआत', 'नए सिरे से', 'शुरू से करो', 'ଆରମ୍ଭରୁ କର', 'shuru se karo', 'ରିଷ୍ଟାର୍ଟ', 'ଷ୍ଟାର୍ଟ ଓଭର']),
   summary: words(['summary', 'send', 'message', 'sms', 'whatsapp', 'saransh', 'bhejo', 'bhej do',
     'सारांश', 'भेजो', 'भेज दो', 'भेजें', 'मैसेज', 'संदेश', 'ସାରାଂଶ', 'ପଠାନ୍ତୁ', 'ପଠାଅ', 'ମେସେଜ', 'saransha', 'समरी', 'सम्मरी', 'सेंड', 'व्हाट्सएप', 'व्हाट्सऐप', 'एसएमएस', 'ସମାରୀ', 'ସମରି', 'ସେଣ୍ଡ', 'ହ୍ୱାଟସଆପ', 'ଏସଏମଏସ']),
   reminder: words(['reminder', 'remind', 'remind me', 'yaad dilao', 'yaad', 'रिमाइंडर', 'याद', 'याद दिलाओ', 'ରିମାଇଣ୍ଡର', 'ମନେ ପକାଇ', 'ମନେ', 'रिमाइंड', 'रिमाइन्डर', 'ରିମାଇଣ୍ଡ']),
   next: words(['next', 'next one', 'agla', 'agli', 'aage', 'aagla', 'अगला', 'अगली', 'आगे', 'ପରବର୍ତ୍ତୀ', 'ଆଗକୁ', 'ତା ପରେ', 'porobarti', 'agaku', 'नेक्स्ट', 'नेक्स', 'नेकस्ट', 'आगे वाला', 'उसके बाद', 'ନେକ୍ସଟ', 'ନେକ୍ସଟ୍', 'ନେକ୍ସ', 'ତାପରେ']),
   repeat: words(['repeat', 'again', 'once more', 'say again', 'phir se', 'fir se', 'dobara', 'dubara',
-    'फिर से', 'फिरसे', 'दोबारा', 'दुबारा', 'रिपीट', 'ପୁଣି', 'ପୁଣିଥରେ', 'ଆଉଥରେ', 'ଆଉ ଥରେ', 'puni', 'au thare', 'अगेन', 'ରିପିଟ', 'ରିପିଟ୍', 'ଅଗେନ']),
+    'फिर से', 'फिरसे', 'दोबारा', 'दुबारा', 'रिपीट', 'ପୁଣି', 'ପୁଣିଥରେ', 'ଆଉଥରେ', 'ଆଉ ଥରେ', 'puni', 'au thare', 'अगेन', 'क्या कहा', 'क्या बोला', 'समझ नहीं आया', 'समझ नहीं आयी', 'सुनाई नहीं दिया', 'kya kaha', 'samajh nahi aaya',
+    'pardon', 'what did you say', 'say that again', 'ବୁଝିପାରିଲି ନାହିଁ', 'ଶୁଣିପାରିଲି ନାହିଁ', 'କଣ କହିଲେ', 'କ’ଣ କହିଲେ', 'ରିପିଟ', 'ରିପିଟ୍', 'ଅଗେନ']),
   stop: words(['stop', 'enough', 'thats all', "that's all", 'bas', 'ruko', 'band karo', 'बस', 'रुको', 'बंद करो', 'ଥାଉ', 'ବନ୍ଦ କର', 'ରୁହ', 'hela', 'स्टॉप', 'स्टाप', 'बंद', 'ଷ୍ଟପ', 'ଷ୍ଟପ୍', 'ବନ୍ଦ']),
 };
 
@@ -79,5 +80,19 @@ export function parseCommand(text, matches = []) {
   if (KW.next.test(s)) return { type: 'next' };
   if (KW.repeat.test(s)) return { type: 'repeat' };
   if (KW.stop.test(s)) return { type: 'stop' };
+  return null;
+}
+
+/**
+ * While the app is asking a question: "say that again" / "start over" as a command,
+ * or null when the words are an answer. Only short replies that carry no profile
+ * facts count, so "phir se bataun, meri umar 45 hai" stays an answer.
+ */
+export function parseConversationCommand(text) {
+  const s = normalize(text);
+  if (!s || s.split(/\s+/).length > 8) return null;
+  if (Object.keys(parseText(text).profile).length) return null;
+  if (KW.restart.test(s)) return 'restart';
+  if (KW.repeat.test(s) || ONCE_MORE.test(s)) return 'repeat';
   return null;
 }

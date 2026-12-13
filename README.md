@@ -92,7 +92,7 @@ Set them in a `.env` file next to `docker-compose.yml` (see `.env.example`) or i
 | `/api/extract` (LLM with strict JSON schema, or rules) | `server/extract.js` |
 | Rule-based parser (Odia/Hindi/English, number words) | `shared/parser.js` |
 | Scheme data and eligibility rules | `shared/schemes.json`, `shared/match.js` |
-| "Almost eligible" (one rule away: minimum age within 10 years, or a BPL/ration card to get) | `nearMisses` in `shared/match.js` |
+| "Almost eligible" (one rule away: minimum age within 10 years, or a BPL/ration card to get, offered only when family income is ≤ ₹3 lakh or unknown) | `nearMisses` in `shared/match.js` |
 | Voice commands on results (number or name, next, repeat, summary, reminder, start over, stop) | `shared/commands.js` |
 | **All UI text and spoken lines** | `shared/languages.js` |
 
