@@ -157,7 +157,7 @@ export function useConversation() {
       const r = await step(id, getInput(auto));
       // "Say that again" / "start over" work at every question, by voice or typed.
       const said = r.kind === 'text' || (r.kind === 'voice' && r.status === 'ok') ? r.text : null;
-      const conv = said && !(r.kind === 'voice' && isEcho(said, lastSpokenRef.current, { shortFragments: false })) ? parseConversationCommand(said) : null;
+      const conv = said && !(r.kind === 'voice' && isEcho(said, lastSpokenRef.current)) ? parseConversationCommand(said) : null;
       if (conv === 'restart') { start(); throw CANCELLED; }
       if (conv === 'repeat') {
         setTranscript(said);
@@ -391,7 +391,7 @@ export function useConversation() {
         return;
       }
       const text = r.text ?? '';
-      if (r.kind === 'voice' && isEcho(text, lastSpokenRef.current, { shortFragments: false })) continue;
+      if (r.kind === 'voice' && isEcho(text, lastSpokenRef.current)) continue;
       setTranscript(text);
       const cmd = parseCommand(text, matches);
       if (!cmd) {

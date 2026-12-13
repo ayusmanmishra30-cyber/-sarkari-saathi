@@ -466,17 +466,11 @@ export function parseYesNo(text) {
  */
 const CLASS_NAME = /(?:1[0-2]|१[०-२]|୧[୦-୨])\s*(?:वीं|वी|th|ଶ|ଦଶ)|(?:class|कक्षा|କ୍ଲାସ|ଶ୍ରେଣୀ)\s*\d+|बारहवीं|ग्यारहवीं|दसवीं|plus\s*(?:two|2)|\+\s*2/giu;
 
-/** `shortFragments: false` for commands, whose words also appear in the spoken help. */
-export function isEcho(heard, lastSpoken, { shortFragments = true } = {}) {
+export function isEcho(heard, lastSpoken) {
   const tokens = (s) => normalize(s).split(/[^\p{L}\p{M}\d]+/u).filter(Boolean);
   const heardWords = tokens(heard);
-  if (!lastSpoken) return false;
-  // A short fragment (2-3 words) that appears word for word in what the app just
-  // said is the tail of its own voice. One word ("हाँ") is never treated as echo.
-  if (shortFragments && heardWords.length >= 2 && heardWords.length < 4) {
-    return ` ${tokens(lastSpoken).join(' ')} `.includes(` ${heardWords.join(' ')} `);
-  }
-  if (heardWords.length < 4) return false;
+  // Short replies ("सही है", "हाँ जी") are never treated as echo: they are real answers.
+  if (heardWords.length < 4 || !lastSpoken) return false;
   const said = new Set(tokens(lastSpoken));
   const overlap = heardWords.filter((w) => said.has(w)).length / heardWords.length;
   return overlap >= 0.8;

@@ -354,8 +354,9 @@ test('the app hearing its own question is not an answer', () => {
   const q = '12वीं में आपके कितने प्रतिशत अंक आए थे?';
   assert.equal(parseField('class12_percentage', '12वीं में'), undefined); // the class, not the marks
   assert.equal(parseField('class12_percentage', '12वीं में 85 प्रतिशत'), 85);
-  assert.equal(isEcho('12वीं में', q), true);
+  assert.equal(isEcho('सही है', 'क्या यह सही है? हाँ या नहीं बोलिए।'), false); // short replies are answers
+  assert.equal(isEcho('यह सही है', 'क्या यह सही है? हाँ या नहीं बोलिए।'), false);
   assert.equal(isEcho('85 प्रतिशत', q), false);
   assert.equal(isEcho('हाँ', 'हाँ या नहीं बोलिए।'), false); // one word is always an answer
-  assert.equal(isEcho('नया शुरू', 'आप “नया शुरू” भी बोल सकते हैं।', { shortFragments: false }), false); // commands
+  assert.equal(isEcho('नया शुरू', 'आप “नया शुरू” भी बोल सकते हैं।'), false); // commands
 });
