@@ -241,8 +241,10 @@ export function useConversation() {
   const askField = async (id, field) => {
     const ch = choicesFor(field);
     const question = (L) => t(L, `questions.${field}`);
+    const label = (L) => t(L, `fields.${field}`);
+    const valid = (v) => v !== undefined && v !== null;
     let prompt = question;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const r = await askLoop(id, { prompt, choices: ch });
       if (r.kind === 'choice' && r.value === '__dontknow') return null;
       let value = r.kind === 'choice' ? r.value : parseField(field, r.text);
@@ -257,18 +259,29 @@ export function useConversation() {
           : (L) => `${t(L, 'say.fieldNotUnderstood')} ${question(L)}`;
         continue;
       }
-      if (NUMBER_FIELDS.includes(field)) {
-        // Numbers are easy to mishear: read them back.
+      // A tapped button, or a yes/no answer, cannot be misheard as something else:
+      // just say what was noted. Anything else spoken is read back to confirm.
+      if (r.kind === 'choice' || BOOLEAN_FIELDS.includes(field)) {
         const v = value;
-        const c = await askLoop(id, { prompt: (L) => t(L, 'say.numberConfirm', { value: spokenValue(field, v, L) }), choices: { type: 'yesno' } });
-        const yn = c.kind === 'choice' ? c.value : parseYesNo(c.text);
-        if (yn === false) { prompt = question; continue; }
-        if (yn === null && c.kind === 'text') {
-          const again = parseField(field, c.text);
-          if (again !== undefined && again !== null) value = again;
-        }
+        await say(id, (L) => t(L, 'say.fieldNoted', { label: label(L), value: spokenValue(field, v, L) }));
+        return value;
       }
-      return value;
+      let rejected = false;
+      for (let check = 0; check < 3; check++) {
+        const v = value;
+        const c = await askLoop(id, { prompt: (L) => t(L, 'say.fieldConfirm', { label: label(L), value: spokenValue(field, v, L) }), choices: { type: 'yesno' } });
+        const yn = c.kind === 'choice' ? c.value : parseYesNo(c.text);
+        // "No, I am a farmer" / "no, 45": take the corrected value and read it back.
+        // (Any unrecognised reply parses as occupation "other", so that never counts.)
+        const parsed = c.kind === 'text' ? parseField(field, c.text) : undefined;
+        const again = valid(parsed) && !(field === 'occupation' && parsed === 'other') ? parsed : undefined;
+        if (yn !== true && again !== undefined && again !== value) { value = again; continue; }
+        if (yn === true) return value;
+        if (yn === false) { rejected = true; break; }
+        if (again !== undefined) return again; // a bare repeat of the value counts as yes
+      }
+      if (!rejected) return value;
+      prompt = question;
     }
     return undefined;
   };
@@ -453,6 +466,7 @@ export function useConversation() {
         setProfile({ ...ctx.profile });
       }
     }
+    if (asked.length) await say(id, (L) => t(L, 'say.checking'));
     await showResults(id, ctx);
   };
 
